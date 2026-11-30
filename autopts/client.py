@@ -53,7 +53,15 @@ from autopts.ptsprojects.testcase import PTSCallback, TestCaseLT1, TestCaseLT2, 
 from autopts.ptsprojects.testcase_db import TestCaseTable
 from autopts.pybtp import btp
 from autopts.pybtp.btp import get_iut_method as get_iut
-from autopts.pybtp.types import BTPError, BTPFatalError, BTPInitError, IUTExitedError, MissingWIDError, SynchError
+from autopts.pybtp.types import (
+    BTPError,
+    BTPFatalError,
+    BTPInitError,
+    EventTimeoutError,
+    IUTExitedError,
+    MissingWIDError,
+    SynchError,
+)
 from autopts.utils import (
     CounterWithFlag,
     InterruptableThread,
@@ -1070,6 +1078,9 @@ def get_error_code(exc):
 
     elif isinstance(exc, BTPInitError):
         error_code = ptstypes.E_IUT_INIT_ERROR
+
+    elif isinstance(exc, EventTimeoutError):
+        error_code = ptstypes.E_EVENT_TIMEOUT
 
     elif error_code is None:
         error_code = ptstypes.E_FATAL_ERROR
