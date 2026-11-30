@@ -299,7 +299,12 @@ def test_cases_server(ptses):
                   generic_wid_hdl=gatt_wid_hdl,
                   lt2="GATT/SR/GAN/BV-02-C_LT2"),
         ZTestCase("GATT", "GATT/SR/GAS/BV-03-C",
-                  pre_conditions + init_server,
+                  pre_conditions + init_server + [
+                      # Both Lower Testers send BTP commands to the IUT in WID 1
+                      TestFunc(get_stack().synch.add_synch_element,
+                               [SynchPoint("GATT/SR/GAS/BV-03-C", 1),
+                                SynchPoint("GATT/SR/GAS/BV-03-C-LT2", 1)]),
+                  ],
                   generic_wid_hdl=gatt_wid_hdl,
                   lt2="GATT/SR/GAS/BV-03-C-LT2"),
         # TODO rewrite GATT/SR/GAS/BV-01-C
