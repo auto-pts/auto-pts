@@ -48,7 +48,7 @@ from autopts.config import FILE_PATHS
 from autopts.ptsprojects import ptstypes, stack
 from autopts.ptsprojects.boards import get_available_boards, tty_to_com
 from autopts.ptsprojects.ptstypes import E_FATAL_ERROR
-from autopts.ptsprojects.stack.common import check_iut_alive
+from autopts.ptsprojects.stack.common import check_iut_alive, set_fail_on_event_timeout
 from autopts.ptsprojects.testcase import PTSCallback, TestCaseLT1, TestCaseLT2, TestCaseLT3
 from autopts.ptsprojects.testcase_db import TestCaseTable
 from autopts.pybtp import btp
@@ -1761,6 +1761,7 @@ class Client:
         init_pts(self.args, self.ptses)
 
         btp.init(self.get_iut)
+        set_fail_on_event_timeout(not self.args.allow_event_timeout)
         self.init_iutctl(self.args)
 
         # This is a part of a workaround that allows threads to receive
