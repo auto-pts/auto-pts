@@ -269,6 +269,14 @@ class MissingWIDError(Exception):
     pass
 
 
+class EventTimeoutError(Exception):
+    """Exception raised if an expected BTP event was not received in time.
+
+    If this exception is raised the status of the running test case is updated
+    accordingly to show that the event timeout has occurred.
+    """
+
+
 class AdType:
     flags = 1
     uuid16_some = 2
