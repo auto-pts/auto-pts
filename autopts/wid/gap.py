@@ -26,6 +26,7 @@ from autopts.pybtp.btp.btp import pts_addr_get, pts_addr_type_get
 from autopts.pybtp.types import (
     UUID,
     AdType,
+    EventTimeoutError,
     IOCap,
     OwnAddrType,
     Perm,
@@ -663,7 +664,11 @@ def hdl_wid_108(params: WIDParams):
         btp.gap_pair()
 
     if params.test_case_name in ['GAP/SEC/SEM/BV-52-C', 'GAP/SEC/SEM/BV-53-C']:
-        passkey = stack.gap.get_passkey()
+        try:
+            passkey = stack.gap.get_passkey()
+        except EventTimeoutError:
+            # Pairing without a passkey
+            passkey = None
         if passkey is not None:
             btp.gap_passkey_confirm_response(btp.pts_addr_get(), defs.BTP_BR_ADDRESS_TYPE, passkey)
 
@@ -1445,7 +1450,10 @@ def hdl_wid_236(_: WIDParams):
     gatt = stack.gatt
 
     if stack.is_svc_supported('GATT_CL'):
-        return not stack.gatt_cl.wait_for_notifications(timeout=5, expected_count=1)
+        try:
+            return not stack.gatt_cl.wait_for_notifications(timeout=5, expected_count=1)
+        except EventTimeoutError:
+            return True
 
     gatt.wait_notification_ev(timeout=5)
 
@@ -1482,7 +1490,10 @@ def hdl_wid_238(_: WIDParams):
     gatt = stack.gatt
 
     if stack.is_svc_supported('GATT_CL'):
-        return not stack.gatt_cl.wait_for_notifications(timeout=5, expected_count=0)
+        try:
+            return not stack.gatt_cl.wait_for_notifications(timeout=5, expected_count=0)
+        except EventTimeoutError:
+            return True
 
     gatt.wait_notification_ev(timeout=5)
 
@@ -1788,7 +1799,10 @@ def hdl_wid_303(_: WIDParams):
 def hdl_wid_304(_: WIDParams):
     # Please click OK if IUT did not receive periodic advertising report.
     stack = get_stack()
-    return not stack.gap.wait_periodic_report(10)
+    try:
+        return not stack.gap.wait_periodic_report(10)
+    except EventTimeoutError:
+        return True
 
 
 def hdl_wid_305(params: WIDParams):
@@ -2406,7 +2420,11 @@ def hdl_wid_102(params: WIDParams):
     btp.gap_pair(bd_addr_type=defs.BTP_BR_ADDRESS_TYPE)
 
     if params.test_case_name in ['GAP/SEC/SEM/BV-25-C', 'GAP/SEC/SEM/BV-30-C']:
-        passkey = get_stack().gap.get_passkey()
+        try:
+            passkey = get_stack().gap.get_passkey()
+        except EventTimeoutError:
+            # Pairing without a passkey
+            passkey = None
         if passkey is not None:
             btp.gap_passkey_confirm_response(btp.pts_addr_get(), defs.BTP_BR_ADDRESS_TYPE, passkey)
 
@@ -2472,7 +2490,11 @@ def hdl_wid_103(params: WIDParams):
                             level=defs.BTP_GAP_CMD_PAIR_V2_LEVEL_3)
 
         if get_stack().gap.get_mmi_round(103) == 0:
-            passkey = stack.gap.get_passkey()
+            try:
+                passkey = stack.gap.get_passkey()
+            except EventTimeoutError:
+                # Pairing without a passkey
+                passkey = None
             if passkey is not None:
                 btp.gap_passkey_confirm_response(btp.pts_addr_get(), defs.BTP_BR_ADDRESS_TYPE, passkey)
             stack.l2cap_init(br_psm_2, stack.l2cap.initial_mtu)
@@ -2518,7 +2540,11 @@ def hdl_wid_20117(params: WIDParams):
     """
     btp.gap_pair(bd_addr_type=defs.BTP_BR_ADDRESS_TYPE)
     if params.test_case_name in ['GAP/DM/LEP/BV-18-C']:
-        passkey = get_stack().gap.get_passkey()
+        try:
+            passkey = get_stack().gap.get_passkey()
+        except EventTimeoutError:
+            # Pairing without a passkey
+            passkey = None
         if passkey is not None:
             btp.gap_passkey_confirm_response(btp.pts_addr_get(), defs.BTP_BR_ADDRESS_TYPE, passkey)
     return True
@@ -2613,14 +2639,20 @@ def hdl_wid_220(_: WIDParams):
     Click No, if not rejected.
     """
     stack = get_stack()
-    if stack.gap.wait_for_disconnection(timeout=3):
+    try:
+        disconnected = stack.gap.wait_for_disconnection(timeout=3)
+    except EventTimeoutError:
+        disconnected = False
+    if disconnected:
         # ACL connection has been disconnect due to the AUTH failed
         return True
     l2cap = stack.l2cap
     btp.l2cap_conn(None, defs.BTP_BR_ADDRESS_TYPE, l2cap.psm, l2cap.initial_mtu)
-    if stack.l2cap.wait_for_connection(chan_id=2, timeout=30):
-        return False
-    return True
+    try:
+        connected = stack.l2cap.wait_for_connection(chan_id=2, timeout=30)
+    except EventTimeoutError:
+        connected = False
+    return not connected
 
 
 def hdl_wid_255(_: WIDParams):
@@ -2637,7 +2669,10 @@ def hdl_wid_266(params: WIDParams):
     Click 'Yes' If there is channel establishment failure otherwise click 'No'.
     """
     if params.test_case_name in ['GAP/SEC/SEM/BI-27-C']:
-        return not get_stack().gap.gap_wait_for_encrypted()
+        try:
+            return not get_stack().gap.gap_wait_for_encrypted()
+        except EventTimeoutError:
+            return True
 
     btp.gap_wait_for_disconnection()
     return True
@@ -2850,7 +2885,11 @@ def hdl_wid_354(params: WIDParams):
     broadcast_code = stack.gap.big_broadcast_code if biginfo.encryption else None
 
     btp.gap_big_create_sync(biginfo.sid, biginfo.num_bis, 1, 255, broadcast_code)
-    if not stack.gap.wait_big_established():
+    try:
+        established = stack.gap.wait_big_established()
+    except EventTimeoutError:
+        established = False
+    if not established:
         log('Sync failed on BIG with low security level')
         return True
     else:

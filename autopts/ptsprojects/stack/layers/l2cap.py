@@ -16,9 +16,11 @@
 from __future__ import annotations
 
 import logging
+from contextlib import suppress
 from enum import Enum, IntEnum, auto
 
 from autopts.ptsprojects.stack.common import wait_for_event
+from autopts.pybtp.types import EventTimeoutError
 
 
 class L2capChanState(Enum):
@@ -293,8 +295,28 @@ class L2cap:
 
         return chan.rx_data_get(timeout)
 
-    def rx_data_get_all(self, timeout):
-        return [chan.rx_data_get(timeout) for chan in self.channels]
+    def rx_data_get_all(self, timeout: float = 10.0,
+                        allow_missing: bool = False) -> list[list[bytes] | None]:
+        """Return the received data of each channel.
+
+        timeout -- seconds to wait for data on each channel
+        allow_missing -- True to return None for a channel without data
+                         instead of failing on the timeout
+
+        Returns a list with the received SDUs of each channel, or None for
+        a channel without data.
+        """
+        rx_data = []
+        for chan in self.channels:
+            data = None
+            if allow_missing:
+                with suppress(EventTimeoutError):
+                    data = chan.rx_data_get(timeout)
+            else:
+                data = chan.rx_data_get(timeout)
+            rx_data.append(data)
+
+        return rx_data
 
     def tx_data_get(self, chan_id):
         chan = self.chan_lookup_id(chan_id)

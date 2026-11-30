@@ -47,6 +47,7 @@ from autopts.pybtp.types import (
     ASCSState,
     BAPAnnouncement,
     CAPAnnouncement,
+    EventTimeoutError,
     PaSyncRequest,
     PaSyncState,
     WIDParams,
@@ -313,9 +314,13 @@ def com_bst_discover_broadcaster(addr_type: int, addr: str) -> dict | None:
     """
     stack = get_stack()
 
-    ev = stack.bap.wait_baa_found_ev(addr_type, addr, 1, False)
-    if ev is not None and stack.bap.wait_bis_found_ev(ev['broadcast_id'], 1, False) is not None:
-        return ev
+    try:
+        ev = stack.bap.wait_baa_found_ev(addr_type, addr, 1, False)
+        if ev is not None and stack.bap.wait_bis_found_ev(ev['broadcast_id'], 1, False) is not None:
+            return ev
+    except EventTimeoutError:
+        # Not found yet
+        pass
 
     btp.bap_broadcast_sink_setup()
     btp.bap_broadcast_scan_start()
@@ -587,9 +592,15 @@ def hdl_wid_347(params: WIDParams):
     # Issue: On PTS 8.5.3, if we send a new command before the second was received, it will be ignored
     # Fix: Wait for second update
     # note: it would be better to wait for PA SYNC == 0x02 with BIS SYNC = 1
-    ev = stack.bap.wait_broadcast_receive_state_ev(
-        broadcast_id, addr_type, addr, broadcaster_addr_type,
-        broadcaster_addr, WildCard(), timeout=10, remove=True)
+    try:
+        ev = stack.bap.wait_broadcast_receive_state_ev(
+            broadcast_id, addr_type, addr, broadcaster_addr_type,
+            broadcaster_addr, WildCard(), timeout=10, remove=True)
+    except EventTimeoutError:
+        if not is_stop_test:
+            raise
+        # The state may come in one update only, see below
+        ev = None
 
     if is_stop_test:
         # Modify Source has to stop a reception that is ongoing: wait until the Scan Delegator has synchronized to
@@ -604,6 +615,10 @@ def hdl_wid_347(params: WIDParams):
             if ev is None:
                 log('No broadcast receive state event with BIS synchronized')
                 return False
+
+    if ev is None:
+        log('No broadcast receive state event')
+        return False
 
     # stop sync with Modify Source
     padv_sync = PaSyncRequest.NO_SYNC
@@ -1169,7 +1184,10 @@ def hdl_wid_20100(params: WIDParams):
     stack = get_stack()
     btp.gap_connect(addr, addr_type)
     stack.gap.wait_for_connection(timeout=5, addr=addr)
-    sec_lvl = stack.gap.gap_wait_for_sec_lvl_change(min_level=2, addr=addr)
+    try:
+        sec_lvl = stack.gap.gap_wait_for_sec_lvl_change(min_level=2, addr=addr)
+    except EventTimeoutError:
+        sec_lvl = 0
 
     # Workaround for issue described by PTS Request ID 190838
     if sec_lvl < 2:

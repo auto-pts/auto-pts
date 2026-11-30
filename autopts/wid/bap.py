@@ -16,6 +16,7 @@ import logging
 import re
 import struct
 from argparse import Namespace
+from contextlib import suppress
 from dataclasses import dataclass
 from enum import Enum, StrEnum, auto
 from time import sleep
@@ -43,6 +44,7 @@ from autopts.pybtp.types import (
     AudioDir,
     BIGEncryption,
     BTPError,
+    EventTimeoutError,
     PaSyncRequest,
     PaSyncState,
     WIDParams,
@@ -649,13 +651,10 @@ def ascs_release(addr_type: int, addr: str, ase_id: int) -> bool:
 
     # TODO multi state could be handled in wait_ascs_ase_state_changed_ev
     for _i in range(15):
-        ev = stack.ascs.wait_ascs_ase_state_changed_ev(addr_type, addr, ase_id, ASCSState.IDLE, 1)
-        if ev:
-            return True
-
-        ev = stack.ascs.wait_ascs_ase_state_changed_ev(addr_type, addr, ase_id, ASCSState.CODEC_CONFIGURED, 1)
-        if ev:
-            return True
+        for state in (ASCSState.IDLE, ASCSState.CODEC_CONFIGURED):
+            with suppress(EventTimeoutError):
+                if stack.ascs.wait_ascs_ase_state_changed_ev(addr_type, addr, ase_id, state, 1):
+                    return True
 
     return False
 
@@ -673,7 +672,11 @@ def hdl_wid_20100(params: WIDParams):
 
     btp.gap_connect(addr, addr_type)
     stack.gap.wait_for_connection(timeout=10, addr=addr)
-    stack.gap.gap_wait_for_sec_lvl_change(min_level=1, timeout=30, addr=addr)
+    try:
+        stack.gap.gap_wait_for_sec_lvl_change(min_level=1, timeout=30, addr=addr)
+    except EventTimeoutError:
+        # The IUT may still pair when PTS rejects the discovery
+        pass
 
     btp.bap_discover(addr_type, addr)
     stack.bap.wait_discovery_completed_ev(addr_type, addr, 30)
@@ -766,7 +769,10 @@ def hdl_wid_100(params: WIDParams):
 
     bis_events = {}
     for _ in range(biginfo.num_bis):
-        bis_event = stack.bap.wait_bis_found_ev(broadcast_id, 20, True)
+        try:
+            bis_event = stack.bap.wait_bis_found_ev(broadcast_id, 20, True)
+        except EventTimeoutError:
+            break
         if bis_event is None:
             break
         bis_events[bis_event['bis_id']] = bis_event
