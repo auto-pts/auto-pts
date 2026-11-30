@@ -24,7 +24,7 @@ from autopts.pybtp.types import EventTimeoutError
 from autopts.utils import raise_on_global_end
 
 # Whether a timeout on an expected event fails the test case
-_fail_on_event_timeout: bool = False
+_fail_on_event_timeout: bool = True
 
 
 def set_fail_on_event_timeout(enabled: bool) -> None:
