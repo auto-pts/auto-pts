@@ -14,12 +14,14 @@
 #
 
 import binascii
+import contextlib
 import logging
 import os
 import queue
 import re
 import threading
 import time
+from collections.abc import Iterator
 from datetime import datetime
 
 import serial
@@ -37,12 +39,28 @@ BTP_ADDRESS = "/tmp/bt-stack-tester"
 
 EVENT_HANDLER = None
 
+# Seconds other threads wait for the response to a BTP command, unless
+# the owner reads it with a longer timeout
+_CMD_TIMEOUT = 20.0
+
 
 def set_event_handler(event_handler):
     """This is required by BTPWorker to drive stack"""
     global EVENT_HANDLER
 
     EVENT_HANDLER = event_handler
+
+
+@contextlib.contextmanager
+def _locked(lock: "threading.Lock | threading.RLock") -> Iterator[None]:
+    """Acquire the lock, still reacting to the global end while waiting for it."""
+    while not lock.acquire(timeout=0.1):
+        raise_on_global_end()
+
+    try:
+        yield
+    finally:
+        lock.release()
 
 
 class BTPSocket:
@@ -215,6 +233,20 @@ class BTPWorker:
         self._running = threading.Event()
         self._closed = threading.Event()
         self._lock = threading.Lock()
+        # The IUT handles one BTP command at a time, so a command is sent
+        # only after the response to the previous one has been read.
+        self._cmd_lock = threading.RLock()
+        # Set when the command slot may have become free.
+        self._cmd_released = threading.Event()
+        # Thread that awaits a response, None if no command is pending.
+        # A thread object, as an ident may be reused by a new thread.
+        self._cmd_owner: threading.Thread | None = None
+        # (Service ID, opcode) of the command awaiting the response
+        self._cmd_pending: tuple[int, int] | None = None
+        # Monotonic time after which other threads stop waiting for the response
+        self._cmd_deadline: float = 0.0
+        # Threads waiting to send, in arrival order
+        self._cmd_waiters: list[threading.Thread] = []
 
         self._rx_worker = threading.Thread(target=self._rx_task)
         self._rx_worker.name = f'BTPWorker{self._rx_worker.name}'
@@ -247,8 +279,9 @@ class BTPWorker:
                 self._rx_queue.put(data)
                 socket_ok = True
             except TimeoutError:
-                # this one is expected so ignore
-                pass
+                # No data, but no transport error either, so the connection
+                # is up, e.g. again after a transient serial error
+                self._closed.clear()
             except OSError:
                 if socket_ok:
                     socket_ok = False
@@ -263,6 +296,28 @@ class BTPWorker:
         log(f'{threading.current_thread().name} finishing...')
 
     def read(self, timeout=20.0):
+        try:
+            with _locked(self._cmd_lock):
+                if self._cmd_owner is threading.current_thread():
+                    # Other threads wait as long as this thread does
+                    self._cmd_deadline = max(self._cmd_deadline, time.monotonic() + timeout)
+
+            data = self._read(timeout)
+
+            hdr = data[0]
+            with _locked(self._cmd_lock):
+                # Release only on the response or error status to the pending command
+                if self._cmd_pending is not None and hdr.svc_id == self._cmd_pending[0] and \
+                        hdr.op in (self._cmd_pending[1], defs.BTP_STATUS):
+                    self._release_cmd()
+        except BaseException:
+            # Let other threads send
+            self._release_cmd()
+            raise
+
+        return data
+
+    def _read(self, timeout):
         logging.debug("")
 
         deadline = time.monotonic() + timeout
@@ -287,35 +342,136 @@ class BTPWorker:
 
             return data
 
-    def send(self, svc_id, op, ctrl_index, data):
-        self._lock.acquire()
+    def _acquire_cmd(self) -> None:
+        """Wait until no other thread awaits a response to its BTP command.
+
+        After the owner's deadline the next command is sent anyway, so
+        a missing read of a response does not block other threads forever.
+        """
+        me = threading.current_thread()
+        if me is self._rx_worker:
+            # The response could not be received while this thread waits
+            logging.error("BTP command sent from an event handler")
+            return
+
         try:
-            self._socket.send(svc_id, op, ctrl_index, data)
+            with _locked(self._cmd_lock):
+                self._raise_on_closed()
+
+                if self._cmd_owner is me:
+                    self._cmd_deadline = time.monotonic() + _CMD_TIMEOUT
+                    return
+
+                # First come, first served, so a thread sending many
+                # commands in a row does not starve the others
+                self._cmd_waiters.append(me)
+
+            while True:
+                with _locked(self._cmd_lock):
+                    self._raise_on_closed()
+
+                    if self._cmd_owner is not None and not self._cmd_owner.is_alive():
+                        # The owner ended without reading the response
+                        self._cmd_owner = None
+                        self._cmd_pending = None
+
+                    # A waiter could end without removing itself
+                    self._cmd_waiters[:] = [t for t in self._cmd_waiters if t.is_alive()]
+
+                    take = False
+                    if self._cmd_waiters[0] is me:
+                        if self._cmd_owner is None:
+                            take = True
+                        elif time.monotonic() >= self._cmd_deadline:
+                            logging.error("No read of the response to BTP command %r sent by %s, "
+                                          "sending the next one", self._cmd_pending, self._cmd_owner.name)
+                            take = True
+
+                    if take:
+                        self._cmd_waiters.remove(me)
+                        self._cmd_owner = me
+                        self._cmd_pending = None
+                        self._cmd_deadline = time.monotonic() + _CMD_TIMEOUT
+                        return
+
+                    self._cmd_released.clear()
+
+                raise_on_global_end()
+
+                # Wake up on a release, or poll the conditions above
+                self._cmd_released.wait(0.1)
         finally:
-            self._lock.release()
+            with _locked(self._cmd_lock):
+                if me in self._cmd_waiters:
+                    self._cmd_waiters.remove(me)
+
+                # The next waiter may be first now
+                self._cmd_released.set()
+
+    def _raise_on_closed(self) -> None:
+        """Raise ConnectionError if the connection is closed, as no command can be sent."""
+        if self._closed.is_set():
+            raise ConnectionError("BTP connection closed")
+
+    def _release_cmd(self) -> None:
+        """Let other threads send their BTP commands, if this thread awaited a response."""
+        with _locked(self._cmd_lock):
+            if self._cmd_owner is threading.current_thread():
+                self._cmd_owner = None
+                self._cmd_pending = None
+                self._cmd_released.set()
+
+    def _send_cmd(self, svc_id: int, op: int, ctrl_index: int, data: bytes | bytearray | str | int) -> None:
+        """Send a BTP command, recording it as awaiting the response of this thread."""
+        with _locked(self._cmd_lock):
+            if self._cmd_owner is threading.current_thread():
+                self._cmd_pending = (svc_id, op)
+
+        self._socket.send(svc_id, op, ctrl_index, data)
+
+    def send(self, svc_id, op, ctrl_index, data):
+        try:
+            self._acquire_cmd()
+            with _locked(self._lock):
+                self._send_cmd(svc_id, op, ctrl_index, data)
+        except BaseException:
+            # The response will not come
+            self._release_cmd()
+            raise
 
     def send_wait_rsp(self, svc_id, op, ctrl_index, data):
-        self._lock.acquire()
         try:
-            self._socket.send(svc_id, op, ctrl_index, data)
-            tuple_hdr, tuple_data = self.read()
+            self._acquire_cmd()
+            with _locked(self._lock):
+                self._send_cmd(svc_id, op, ctrl_index, data)
+                deadline = time.monotonic() + _CMD_TIMEOUT
+                while True:
+                    tuple_hdr, tuple_data = self.read(max(deadline - time.monotonic(), 0.0))
+                    if tuple_hdr.op < 0x80:
+                        break
 
-            if tuple_hdr.svc_id != svc_id:
-                raise BTPError(
-                    f"Incorrect service ID {tuple_hdr.svc_id} in the response, expected {svc_id}!"
-                )
-
-            if tuple_hdr.op == defs.BTP_STATUS:
-                raise BTPError("Error opcode in response!")
-
-            if op != tuple_hdr.op:
-                raise BTPError(
-                    f"Invalid opcode 0x{tuple_hdr.op:02x} in the response, expected 0x{op:02x}!"
-                )
-
-            return tuple_data
+                    # Not the response, which is still to come
+                    logging.warning("Unhandled BTP event (0x%02x|0x%02x) read instead of the response, skipped",
+                                    tuple_hdr.svc_id, tuple_hdr.op)
         finally:
-            self._lock.release()
+            # Done with the response, also if it does not match or the
+            # command was not sent
+            self._release_cmd()
+
+        if tuple_hdr.svc_id != svc_id:
+            raise BTPError(
+                f"Incorrect service ID {tuple_hdr.svc_id} in the response, expected {svc_id}!"
+            )
+
+        if tuple_hdr.op == defs.BTP_STATUS:
+            raise BTPError("Error opcode in response!")
+
+        if op != tuple_hdr.op:
+            raise BTPError(
+                f"Invalid opcode 0x{tuple_hdr.op:02x} in the response, expected 0x{op:02x}!"
+            )
+
+        return tuple_data
 
     def _reset_rx_queue(self):
         while not self._rx_queue.empty():
@@ -345,6 +501,14 @@ class BTPWorker:
                 self._rx_worker.join(timeout=1)
 
         self._reset_rx_queue()
+
+        # Fail commands sent from now on, and do not let other threads
+        # wait for a response that will not come
+        with _locked(self._cmd_lock):
+            self._closed.set()
+            self._cmd_owner = None
+            self._cmd_pending = None
+            self._cmd_released.set()
 
         self._socket.close()
 
