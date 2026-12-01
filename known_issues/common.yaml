@@ -33,6 +33,8 @@ GAP/CONN/CPUP/BV-08-C: Laird PTS LE-only dongle required
 GAP/CONN/CPUP/BV-10-C: Laird PTS LE-only dongle required
 GAP/SEC/AUT/BV-13-C: ES-28650
 GAP/SEC/AUT/BV-14-C: ES-28650
+GAP/SEC/AUT/BV-29-C: https://support.bluetooth.com/hc/en-us/requests/194128
+GAP/SEC/AUT/BV-30-C: https://support.bluetooth.com/hc/en-us/requests/194128
 
 GMCS/SR/MCP/BV-14-C: https://bluetooth.atlassian.net/browse/ES-29526
 
