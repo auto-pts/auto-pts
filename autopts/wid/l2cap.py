@@ -652,8 +652,11 @@ def hdl_wid_270(_: WIDParams):
 
 
 def hdl_wid_271(_: WIDParams):
-    disconnected = get_stack().l2cap.wait_for_disconnection(0, 30)
-    disconnected &= get_stack().l2cap.wait_for_disconnection(1, 30)
+    # The IUT may disconnect the original channel and close it only when its
+    # L2CAP RTX timer expires, as PTS doesn't respond (Core Vol 3, Part A,
+    # 6.2.1). Wait longer than a typical 30 s RTX.
+    disconnected = get_stack().l2cap.wait_for_disconnection(0, 40)
+    disconnected &= get_stack().l2cap.wait_for_disconnection(1, 40)
     return disconnected
 
 
