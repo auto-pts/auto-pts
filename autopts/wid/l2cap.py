@@ -652,8 +652,11 @@ def hdl_wid_270(_: WIDParams):
 
 
 def hdl_wid_271(_: WIDParams):
-    disconnected = get_stack().l2cap.wait_for_disconnection(0, 30)
-    disconnected &= get_stack().l2cap.wait_for_disconnection(1, 30)
+    # After the duplicate DCID the IUT may disconnect the original channel.
+    # PTS doesn't respond, so the channel is then closed only when the IUT's
+    # L2CAP RTX timer (up to 60 s) expires, so wait a bit longer than that.
+    disconnected = get_stack().l2cap.wait_for_disconnection(0, 65)
+    disconnected &= get_stack().l2cap.wait_for_disconnection(1, 65)
     return disconnected
 
 
