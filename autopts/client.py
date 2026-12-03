@@ -48,6 +48,7 @@ from autopts.config import FILE_PATHS
 from autopts.ptsprojects import ptstypes, stack
 from autopts.ptsprojects.boards import get_available_boards, tty_to_com
 from autopts.ptsprojects.ptstypes import E_FATAL_ERROR
+from autopts.ptsprojects.stack.common import check_iut_alive
 from autopts.ptsprojects.testcase import PTSCallback, TestCaseLT1, TestCaseLT2, TestCaseLT3
 from autopts.ptsprojects.testcase_db import TestCaseTable
 from autopts.pybtp import btp
@@ -1037,13 +1038,6 @@ def run_test_case_wrapper(func):
         return status, duration
 
     return wrapper
-
-
-def check_iut_alive() -> None:
-    """Raises IUTExitedError if the process of a running IUT has ended."""
-    iut = get_iut()
-    if hasattr(iut, 'check_alive'):
-        iut.check_alive()
 
 
 def get_error_code(exc):
