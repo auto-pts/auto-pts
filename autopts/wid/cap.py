@@ -47,6 +47,7 @@ from autopts.pybtp.types import (
     ASCSState,
     BAPAnnouncement,
     CAPAnnouncement,
+    Context,
     PaSyncRequest,
     PaSyncState,
     WIDParams,
@@ -960,12 +961,23 @@ def hdl_wid_408(params: WIDParams):
     return True
 
 
-def hdl_wid_409(_: WIDParams):
+wid_409_settings: dict[str, bytes] = {
+    # BV-11 and BV-12 share the same hardcoded local_broadcast_id/IUT address,
+    # so identical post-update metadata made PTS flag BV-12 as unchanged when
+    # run right after BV-11 in the full suite (it passed standalone).
+    "CAP/INI/BST/BV-11-C": pack_metadata(stream_context=Context.MEDIA),
+    "CAP/INI/BST/BV-12-C": pack_metadata(stream_context=Context.GAME),
+}
+
+
+def hdl_wid_409(params: WIDParams):
     """Please update metadata in BASE. Then click OK when IUT is ready
        to advertise with new BASE information"""
 
     source_id = 0x00
-    metadata = pack_metadata(stream_context=0x0004, ccid_list=[0x00])
+    metadata = wid_409_settings.get(
+        params.test_case_name, pack_metadata(stream_context=Context.MEDIA, ccid_list=[0x00])
+    )
 
     btp.cap_broadcast_adv_stop(source_id)
 
