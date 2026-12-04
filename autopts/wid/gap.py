@@ -641,7 +641,7 @@ def hdl_wid_106(params: WIDParams):
     if params.test_case_name in ['GAP/SEC/AUT/BV-19-C']:
         btp.gap_pair()
 
-    btp.gap_wait_for_sec_lvl_change(1)
+    btp.gap_wait_for_sec_lvl_change(min_level=2)
     return True
 
 

@@ -1053,9 +1053,11 @@ Events:
 
                 Possible values for the Security Level parameter map to those
                 defined in Core Specification in LE security mode 1:
-                        1 = Unauthenticated pairing with encryption
-                        2 = Authenticated pairing with encryption
-                        3 = Authenticated LE Secure Connections pairing
+                        1 = No security (no authentication and no
+                            encryption)
+                        2 = Unauthenticated pairing with encryption
+                        3 = Authenticated pairing with encryption
+                        4 = Authenticated LE Secure Connections pairing
                         with encryption using a 128-bit strength encryption key
 
                 This event can be sent when the Security Level has changed.
