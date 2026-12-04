@@ -636,10 +636,11 @@ def gap_wait_for_lost_bond(timeout=30):
     return stack.gap.gap_wait_for_lost_bond(timeout)
 
 
-def gap_wait_for_sec_lvl_change(level, timeout=30):
+def gap_wait_for_sec_lvl_change(level=None, timeout=30, min_level=None):
     stack = get_stack()
 
-    return stack.gap.gap_wait_for_sec_lvl_change(level, timeout)
+    return stack.gap.gap_wait_for_sec_lvl_change(level=level, min_level=min_level,
+                                                 timeout=timeout)
 
 
 def gap_start_advertising(ad=None, sd=None, duration=AdDuration.forever, own_addr_type=OwnAddrType.le_identity_address):
