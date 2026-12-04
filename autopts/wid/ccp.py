@@ -314,12 +314,10 @@ def hdl_wid_20103(_: WIDParams):
     Description: Verify that the Implementation Under Test (IUT) can send Discover All Characteristics command.
     """
     stack = get_stack()
-    addr_type = btp.pts_addr_type_get()
-    addr = btp.pts_addr_get()
 
     btp.ccp_discover_tbs()
     success, status, tbs_count, gtbs = btp.ccp_await_discovered()
-    ev = stack.ccp.wait_chrc_handles_ev(addr_type, addr, 10, remove=True)
+    ev = stack.ccp.wait_chrc_handles_ev(10, remove=True)
     if status != 0 and ev is None:
         return False
 
@@ -425,14 +423,12 @@ def hdl_wid_20116(_: WIDParams):
     Please send command to the PTS to discover all mandatory characteristics of the
     Generic Telephone Bearer supported by the IUT. Discover primary service if needed.
     """
-    addr_type = btp.pts_addr_type_get()
-    addr = btp.pts_addr_get()
     stack = get_stack()
 
     btp.ccp_discover_tbs()
 
     success, status, tbs_count, gtbs = btp.ccp_await_discovered()
-    ev = stack.ccp.wait_chrc_handles_ev(addr_type, addr, 10, remove=True)
+    ev = stack.ccp.wait_chrc_handles_ev(10, remove=True)
     if status != 0 and ev is None:
         return False
 
