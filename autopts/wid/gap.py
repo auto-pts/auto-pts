@@ -633,15 +633,18 @@ def hdl_wid_104(_: WIDParams):
     return True
 
 
-def hdl_wid_106(params: WIDParams):
+def hdl_wid_106(_: WIDParams):
     """
         Waiting for HCI_ENCRYPTION_CHANGE_EVENT.
     """
-    # Depending on test, PTS seems to start pairing on its own here or not
-    if params.test_case_name in ['GAP/SEC/AUT/BV-19-C']:
-        btp.gap_pair()
+    stack = get_stack()
 
-    btp.gap_wait_for_sec_lvl_change(1)
+    # PTS starts encryption on its own in some tests
+    if stack.gap.gap_wait_for_sec_lvl_change(min_level=1, timeout=10):
+        return True
+
+    btp.gap_pair()
+    stack.gap.gap_wait_for_sec_lvl_change(min_level=1)
     return True
 
 
