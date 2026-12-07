@@ -43,6 +43,8 @@ def pacs_update_characteristic(characteristic):
 
     iutctl.btp_socket.send(*PACS['update_char'], data=data)
 
+    pacs_command_rsp_succ()
+
 
 def pacs_update_sink_pac():
     pacs_update_characteristic(defs.PACS_CHARACTERISTIC_SINK_PAC)
