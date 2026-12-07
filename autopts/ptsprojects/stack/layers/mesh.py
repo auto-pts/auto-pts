@@ -14,6 +14,7 @@
 # more details.
 #
 import logging
+import os
 
 from autopts.ptsprojects.stack.common import Property, wait_for_event
 
@@ -133,6 +134,11 @@ class Mesh:
             'Status': [],
             'Remaining Time': 0,
         })
+
+        # MMDL Retained mode: keep the IUT provisioned between the MMDL Test Cases.
+        # Enabled with AUTOPTS_MMDL_RETAINED=1, see README.md.
+        self.mmdl_retained = (os.environ.get('AUTOPTS_MMDL_RETAINED', '0').lower()
+                              in ('1', 'y', 'yes', 'true'))
 
     def get_dev_uuid(self):
         return self.dev_uuid

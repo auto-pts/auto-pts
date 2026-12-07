@@ -25,8 +25,16 @@ from autopts.ptsprojects.stack import get_stack
 from autopts.ptsprojects.testcase import TestFunc
 from autopts.ptsprojects.zephyr.ztestcase import ZTestCase
 from autopts.pybtp import btp, defs
+from autopts.wid.mmdl import mmdl_is_retained, mmdl_start_mesh_if_retained
 
 mmdl_wid_hdl = get_wid_handler(Backend.ZEPHYR, Service.MMDL)
+
+
+def mmdl_set_delete_keys_pixits(pts):
+    """Keep the IUT keys in PTS when the retained mode is enabled."""
+    should_delete_keys = "FALSE" if mmdl_is_retained() else "TRUE"
+    pts.update_pixit_param("MMDL", "TSPX_delete_link_key", should_delete_keys)
+    pts.update_pixit_param("MMDL", "TSPX_delete_ltk", should_delete_keys)
 
 
 def set_pixits(ptses):
@@ -110,7 +118,10 @@ def test_cases(ptses):
             "MMDL", "TSPX_device_uuid2", stack.mesh.get_dev_uuid_lt2())),
         TestFunc(lambda: pts.update_pixit_param(
             "MMDL", "TSPX_bd_addr_iut",
-            stack.gap.iut_addr_get_str()))]
+            stack.gap.iut_addr_get_str())),
+        TestFunc(lambda: mmdl_set_delete_keys_pixits(pts)),
+        TestFunc(mmdl_start_mesh_if_retained),
+    ]
 
     test_case_name_list = pts.get_test_case_list('MMDL')
     tc_list = []

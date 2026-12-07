@@ -12,6 +12,7 @@
    * [Zephyr with AutoPTS step-by-step setup tutorial](#zephyr-with-autopts-step-by-step-setup-tutorial)
    * [Tutorials](#tutorials)
    * [More examples of run and tips](#more-examples-of-run-and-tips)
+   * [Environment variables](#environment-variables)
    * [Code Style and Formatting](#code-style-and-formatting)
    * [Slack Channel](#slack-channel)
 
@@ -313,6 +314,15 @@ Then it sends recovery request to autoptsserver, restarting and reinitializing P
     $ python ./autoptsclient-zephyr.py zephyr-master -t COM3 -b nrf52 --recovery
 
 Options --superguard and --ykush works on autoptsclient same as on autoptsserver. So when run with --superguard 15, after 15 minutes of unfinished test case, superguard will force recovery. With option --ykush \<port\> the IUT board will be re-plugged during recovery.
+
+# Environment variables
+
+Some test options are set with environment variables instead of client
+arguments. Set the variable in the shell that starts the client or the bot, or in the bot `config.py`, which runs in the same process.
+
+| Variable | Project | Default | Description |
+|---|---|---|---|
+| `AUTOPTS_MMDL_RETAINED` | Zephyr | `0` | Set to `1` to provision the IUT only once for the MMDL Test Suite. The IUT keeps its provisioning between the Test Cases, and AutoPTS sets `TSPX_delete_link_key` and `TSPX_delete_ltk` to `FALSE`. The IUT has to restore its stored network and Model state after a reset. |
 
 # Code Style and Formatting
 
