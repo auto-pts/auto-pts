@@ -31,7 +31,23 @@ log = logging.debug
 BLOB_GROUP_ADDR = 0xC000
 
 
-def iut_reset():
+def mmdl_is_retained():
+    """Return True when the MMDL Test Cases keep the provisioning of the IUT.
+
+    Enabled with AUTOPTS_MMDL_RETAINED=1, see README.md.
+    The IUT has to restore its stored network and Model state after a reset.
+    """
+    return get_stack().mesh.mmdl_retained
+
+
+def mmdl_start_mesh_if_retained():
+    """Start mesh in the Test Case pre-conditions when the provisioning is kept."""
+    if mmdl_is_retained():
+        btp.mesh_config_prov()
+        btp.mesh_start()
+
+
+def iut_reset(tc_name):
     # Wait a few seconds before resetting so that all settings are stored on the flash
     # Some models save from a callback that is triggered after a few seconds.
     time.sleep(5)
@@ -42,6 +58,11 @@ def iut_reset():
     btp.core_reg_svc_mesh()
     btp.mesh_init()
     btp.gap_read_controller_info()
+
+    # In the Retained mode, an MMDL Test Case keeps the IUT provisioned after a
+    # reset, and the IUT loads its stored network and Model state.
+    if tc_name.startswith("MMDL") and mmdl_is_retained():
+        btp.mesh_config_prov()
     btp.mesh_start()
 
 
@@ -150,13 +171,13 @@ def hdl_wid_526(_: WIDParams):
     return True
 
 
-def hdl_wid_630(_: WIDParams):
-    iut_reset()
+def hdl_wid_630(params: WIDParams):
+    iut_reset(params.test_case_name)
     return True
 
 
-def hdl_wid_631(_: WIDParams):
-    iut_reset()
+def hdl_wid_631(params: WIDParams):
+    iut_reset(params.test_case_name)
     return True
 
 
@@ -2042,13 +2063,13 @@ def hdl_wid_660(params: WIDParams):
     return False
 
 
-def hdl_wid_661(_: WIDParams):
-    iut_reset()
+def hdl_wid_661(params: WIDParams):
+    iut_reset(params.test_case_name)
     return True
 
 
-def hdl_wid_663(_: WIDParams):
-    iut_reset()
+def hdl_wid_663(params: WIDParams):
+    iut_reset(params.test_case_name)
     return True
 
 
