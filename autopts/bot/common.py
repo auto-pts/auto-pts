@@ -154,6 +154,7 @@ class BotConfigArgs(Namespace):
         self.restricted_pts_addrs = args.get('restricted_pts_addrs', [])
         self.iut_targets = args.get('iut_targets', None)
         self.iut_target_selection = args.get('iut_target_selection', None)
+        self.mmdl_retained = args.get('mmdl_retained', False)
 
         if self.iut_targets:
             for iut_target in self.iut_targets:

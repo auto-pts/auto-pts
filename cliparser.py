@@ -342,6 +342,13 @@ class CliParser(SmartDefaultsMixin, argparse.ArgumentParser):
         self.add_argument("--external-audio", type=str, default=None,
                           help="External audio support type.")
 
+        self.add_argument("--mmdl-retained", "--mmdl_retained",
+                          action='store_true', default=False,
+                          help="MMDL Test Suite option: keep the security "
+                          "information between Test Cases, so PTS provisions "
+                          "the IUT only once. The IUT has to restore its "
+                          "stored network and Model state after a reset.")
+
         self.add_positional_args()
 
     def add_positional_args(self):

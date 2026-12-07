@@ -37,6 +37,7 @@ def create_zephyr_ctl_class(use_wrapper: bool):
             # Zephyr names the log buffer "Logger" only with CONFIG_LOG_BACKEND_RTT_BUFFER > 0
             self._rtt_logger_name = ("Logger", "Terminal")
             self.boot_log = "Booting Zephyr OS build"
+            self.mmdl_retained = args.mmdl_retained
 
         def remove_flash_bin(self):
             flash_bin = os.path.join(AUTOPTS_ROOT_DIR, 'flash.bin')

@@ -31,6 +31,29 @@ log = logging.debug
 BLOB_GROUP_ADDR = 0xC000
 
 
+def mmdl_security_information_retained():
+    """Return True when the mesh security information is kept between Test Cases.
+
+    Set with the --mmdl-retained (or --mmdl_retailed) client argument; disabled
+    by default.
+    The IUT has to restore its stored network and Model state after a reset.
+    """
+    return getattr(btp.get_iut_method(), 'mmdl_retained', False)
+
+
+def mmdl_mesh_start():
+    """Start mesh after IUT reset or in test pre-conditions."""
+    if mmdl_security_information_retained():
+        btp.mesh_config_prov()
+    btp.mesh_start()
+
+
+def mmdl_wid_hdl(wid, description, test_case_name):
+    from autopts.wid import generic_wid_hdl
+    log(f'{mmdl_wid_hdl.__name__}, {wid}, {description}, {test_case_name}')
+    return generic_wid_hdl(wid, description, test_case_name, [__name__])
+
+
 def iut_reset():
     # Wait a few seconds before resetting so that all settings are stored on the flash
     # Some models save from a callback that is triggered after a few seconds.
@@ -42,7 +65,7 @@ def iut_reset():
     btp.core_reg_svc_mesh()
     btp.mesh_init()
     btp.gap_read_controller_info()
-    btp.mesh_start()
+    mmdl_mesh_start()
 
 
 # wid handlers section begin
