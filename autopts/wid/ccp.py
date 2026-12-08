@@ -317,7 +317,7 @@ def hdl_wid_20103(_: WIDParams):
 
     btp.ccp_discover_tbs()
     success, status, tbs_count, gtbs = btp.ccp_await_discovered()
-    ev = stack.ccp.wait_chrc_handles_ev(10, remove=True)
+    ev = stack.ccp.wait_chrc_handles_ev(10, remove=False)
     if status != 0 and ev is None:
         return False
 
@@ -428,7 +428,7 @@ def hdl_wid_20116(_: WIDParams):
     btp.ccp_discover_tbs()
 
     success, status, tbs_count, gtbs = btp.ccp_await_discovered()
-    ev = stack.ccp.wait_chrc_handles_ev(10, remove=True)
+    ev = stack.ccp.wait_chrc_handles_ev(10, remove=False)
     if status != 0 and ev is None:
         return False
 
@@ -474,8 +474,8 @@ def hdl_wid_20206(params: WIDParams):
     """
     stack = get_stack()
 
-    if len(stack.ccp.events[defs.BTP_CCP_EV_CHRC_HANDLES]) > 0:
-        chars = stack.ccp.events[defs.BTP_CCP_EV_CHRC_HANDLES][0]
+    # Discovery sends an event for each TBS instance and GTBS
+    for chars in stack.ccp.events[defs.BTP_CCP_EV_CHRC_HANDLES]:
         chrc_list = [f'{chrc:04X}' for chrc in chars]
 
         pattern = re.compile(r"0x([0-9a-fA-F]+)")
