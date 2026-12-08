@@ -637,10 +637,19 @@ def gap_wait_for_lost_bond(timeout=30):
     return stack.gap.gap_wait_for_lost_bond(timeout)
 
 
-def gap_wait_for_sec_lvl_change(level, timeout=30):
+def gap_wait_for_sec_lvl_change(level: int | None = None, timeout: float = 30,
+                                min_level: int | None = None) -> int:
+    """Wait for the security level of the connection to change.
+
+    level -- the exact security level to wait for
+    timeout -- seconds to wait
+    min_level -- the lowest security level to wait for, used instead of level
+
+    Returns the security level.
+    """
     stack = get_stack()
 
-    return stack.gap.gap_wait_for_sec_lvl_change(level, timeout=timeout)
+    return stack.gap.gap_wait_for_sec_lvl_change(level, min_level, timeout)
 
 
 def gap_start_advertising(ad=None, sd=None, duration=AdDuration.forever, own_addr_type=OwnAddrType.le_identity_address):

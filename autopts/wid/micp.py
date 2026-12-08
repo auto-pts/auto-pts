@@ -157,7 +157,7 @@ def hdl_wid_20100(params: WIDParams):
     btp.gap_connect()
     stack.gap.wait_for_connection(timeout=5, addr=addr)
     try:
-        stack.gap.gap_wait_for_sec_lvl_change(level=2, timeout=30)
+        stack.gap.gap_wait_for_sec_lvl_change(min_level=2, timeout=30)
     except EventTimeoutError:
         # The IUT may still pair when PTS rejects the discovery
         pass
