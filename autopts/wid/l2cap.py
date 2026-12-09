@@ -16,10 +16,11 @@ import binascii
 import logging
 import re
 import time
+from contextlib import suppress
 
 from autopts.ptsprojects.stack import get_stack
 from autopts.pybtp import btp, defs
-from autopts.pybtp.types import BTPError, WIDParams
+from autopts.pybtp.types import BTPError, EventTimeoutError, WIDParams
 from autopts.wid.common import _l2cap_send_forever, _safe_l2cap_disconnect
 
 log = logging.debug
@@ -165,8 +166,8 @@ def hdl_wid_40(_: WIDParams):
     description: Please confirm the Upper Tester receive data
     """
     stack = get_stack()
-    rx_data = stack.l2cap.rx_data_get_all(10)
-    return rx_data is not None
+    rx_data = stack.l2cap.rx_data_get_all(allow_missing=True)
+    return any(rx_data)
 
 
 def hdl_wid_41(params: WIDParams):
@@ -339,10 +340,10 @@ def hdl_wid_60(params: WIDParams):
     stack = get_stack()
     l2cap = stack.l2cap
 
-    channels = l2cap.rx_data_get_all(10)
+    channels = l2cap.rx_data_get_all(allow_missing=True)
 
     for chan in channels:
-        for data in chan:
+        for data in chan or []:
             if binascii.hexlify(data).decode().upper() in control_data:
                 return True
 
@@ -420,7 +421,7 @@ def hdl_wid_111(params: WIDParams):
     stack = get_stack()
     l2cap = stack.l2cap
 
-    channels = l2cap.rx_data_get_all(10)
+    channels = l2cap.rx_data_get_all()
     if len(channels) == 0:
         return False
 
@@ -443,7 +444,7 @@ def hdl_wid_112(_: WIDParams):
     stack = get_stack()
     l2cap = stack.l2cap
 
-    channels = l2cap.rx_data_get_all(10)
+    channels = l2cap.rx_data_get_all()
     if len(channels) != 2:
         return False
 
@@ -546,7 +547,9 @@ def hdl_wid_255(params: WIDParams):
 
         # Wait until all channels connected to avoid race condition between channel connection and new received wid
         for channel_id in range(l2cap.num_channels):
-            l2cap.wait_for_connection(channel_id)
+            # PTS may refuse some or all of the channels
+            with suppress(EventTimeoutError):
+                l2cap.wait_for_connection(channel_id)
 
     return True
 
@@ -1191,7 +1194,7 @@ def hdl_wid_33(_: WIDParams):
     sending encrypted data to PTS through connectionless channel.
     '''
     btp.gap_pair_v2(bd_addr_type=defs.BTP_BR_ADDRESS_TYPE, level=defs.BTP_GAP_CMD_PAIR_V2_LEVEL_2)
-    btp.gap_wait_for_sec_lvl_change(level=2)
+    btp.gap_wait_for_sec_lvl_change(min_level=2)
     btp.l2cap_cls_send(None, defs.BTP_BR_ADDRESS_TYPE, 0x1001, '00')
     return True
 

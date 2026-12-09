@@ -29,7 +29,7 @@ from autopts.ptsprojects.stack import Stack
 from autopts.pybtp import btp, defs
 from autopts.pybtp.iutctl_common import BTP_ADDRESS, BTPSocket, BTPWorker, LoggerWorker
 from autopts.pybtp.transport import SerialTransport, SocketServerTransport
-from autopts.pybtp.types import BTPInitError
+from autopts.pybtp.types import BTPInitError, EventTimeoutError
 from autopts.rtt import BTMON, RTTLogger
 from autopts.utils import get_global_end
 
@@ -356,7 +356,10 @@ class IutCtl:
                 self.stop()
                 self.start(self.test_case)
 
-        ev = self.stack.core.wait_iut_ready_ev(30)
+        try:
+            ev = self.stack.core.wait_iut_ready_ev(30)
+        except EventTimeoutError:
+            ev = None
         # Clear, because if the board has reset unexpectedly in the middle
         # of a test case, two IUT events may be received because of cleanup.
         self.stack.core.event_queues[defs.BTP_CORE_EV_IUT_READY].clear()
@@ -421,7 +424,10 @@ class IutCtl:
             self.board.reset()
 
             # We have to wait for IUT ready event before we close socket
-            ev = self.stack.core.wait_iut_ready_ev(30, False)
+            try:
+                ev = self.stack.core.wait_iut_ready_ev(30, False)
+            except EventTimeoutError:
+                ev = None
             if ev:
                 log("IUT ready event received OK")
             else:

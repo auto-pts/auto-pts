@@ -132,6 +132,7 @@ class BotConfigArgs(Namespace):
         self.no_retry_on_regression = args.get('no_retry_on_regression')
         self.repeat_until_fail = args.get('repeat_until_fail', False)
         self.stress_test = args.get('stress_test', False)
+        self.allow_event_timeout = args.get('allow_event_timeout', False)
         self.ykush = args.get('ykush', None)
         self.ykush_replug_delay = args.get('ykush_replug_delay', 3)
         self.active_hub_server = args.get('active_hub_server', None)

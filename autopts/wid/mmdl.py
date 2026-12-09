@@ -17,11 +17,12 @@ import logging
 import re
 import struct
 import time
+from contextlib import suppress
 
 from autopts.ptsprojects.stack import get_stack
 from autopts.ptsprojects.stack.common import wait_for_event
 from autopts.pybtp import btp
-from autopts.pybtp.types import WIDParams
+from autopts.pybtp.types import EventTimeoutError, WIDParams
 
 # MMDL ATS ver. 1.0
 log = logging.debug
@@ -2396,7 +2397,9 @@ def hdl_wid_990(params: WIDParams):
     btp.mmdl_dfu_update_firmware_start(addrs, slot_idx, slot_size, block_size, chunk_size, fwid, metadata)
     # wait for Firmware Update Status for every address
     for _e in addrs:
-        stack.mesh.wait_for_model_added_op(5, b'b72b')
+        # Not every Target responds, e.g. Lower Tester 2 in DFUM/CL/FU/BV-02-C
+        with suppress(EventTimeoutError):
+            stack.mesh.wait_for_model_added_op(5, b'b72b')
 
     return True
 

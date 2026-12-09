@@ -16,10 +16,14 @@
 """Wrapper around btp messages. The functions are added as needed."""
 
 from autopts.ptsprojects.stack import get_stack
+from autopts.pybtp.types import EventTimeoutError
 
 
 def var_store_get_passkey(description):
-    pk = get_stack().gap.get_passkey()
+    try:
+        pk = get_stack().gap.get_passkey()
+    except EventTimeoutError:
+        pk = None
     if pk:
         return str(pk).zfill(6)
     return '000000'

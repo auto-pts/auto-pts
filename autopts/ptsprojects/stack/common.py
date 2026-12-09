@@ -15,10 +15,26 @@
 #
 import inspect
 import logging
-from threading import Event, Lock, Timer
-from time import sleep
+from collections.abc import Callable, Iterable
+from threading import Lock
+from time import monotonic, sleep
+from typing import Any
 
+from autopts.pybtp.types import EventTimeoutError
 from autopts.utils import raise_on_global_end
+
+# Whether a timeout on an expected event fails the test case
+_fail_on_event_timeout: bool = True
+
+
+def set_fail_on_event_timeout(enabled: bool) -> None:
+    """Set whether a timeout on an expected event fails the test case.
+
+    enabled -- True to raise EventTimeoutError on a timeout, False to only
+               log it
+    """
+    global _fail_on_event_timeout
+    _fail_on_event_timeout = enabled
 
 
 class Property:
@@ -40,12 +56,12 @@ class WildCard:
         return True
 
 
-def timeout_cb(timeout, flag, condition):
-    logging.error(
-        f"Timeout after {timeout} seconds while waiting for event {flag} "
-        f"with condition {inspect.getsource(condition)}"
-    )
-    flag.clear()
+def _describe(condition: Callable) -> str:
+    """Return the source of the condition, or its repr if not available."""
+    try:
+        return inspect.getsource(condition).strip()
+    except (OSError, TypeError):
+        return repr(condition)
 
 
 def check_iut_alive() -> None:
@@ -58,61 +74,90 @@ def check_iut_alive() -> None:
         iut.check_alive()
 
 
-def wait_for_event(timeout, test, *args, **kwargs):
-    if test(*args, **kwargs):
-        return True
+def _on_timeout(timeout: float, condition: Callable,
+                event_queue: Iterable | None = None) -> None:
+    """Handle a timeout on an event.
 
-    flag = Event()
-    flag.set()
+    timeout -- the timeout in seconds
+    condition -- the condition the event was expected to meet
+    event_queue -- the received events, logged to help with debugging
+    """
+    msg = (f"Timeout after {timeout} seconds while waiting for event "
+           f"with condition {_describe(condition)}")
+    if event_queue is not None:
+        msg += f", received events: {list(event_queue)}"
 
-    t = Timer(timeout, timeout_cb, [timeout, flag, test])
-    t.name = f'EventTimer{t.name}'
-    t.start()
+    logging.error(msg)
+    if _fail_on_event_timeout:
+        raise EventTimeoutError(msg)
 
-    try:
-        while flag.is_set():
-            raise_on_global_end()
-            check_iut_alive()
 
-            result = test(*args, **kwargs)
-            if result:
-                return result
+def wait_for_event(timeout: float, test: Callable, *args: Any, **kwargs: Any) -> Any:
+    """Wait until test returns a true value.
 
-            sleep(0.1)
-    finally:
-        t.cancel()
+    timeout -- the timeout in seconds
+    test -- called with args and kwargs until it returns a true value
 
+    Returns the result of test, or False on a timeout. Raises
+    EventTimeoutError on a timeout if enabled by set_fail_on_event_timeout(),
+    so a caller that expects the timeout has to catch it.
+    """
+    deadline = monotonic() + timeout
+
+    while True:
+        raise_on_global_end()
+        check_iut_alive()
+
+        result = test(*args, **kwargs)
+        if result:
+            return result
+
+        if monotonic() >= deadline:
+            break
+
+        sleep(0.1)
+
+    _on_timeout(timeout, test)
     return False
 
 
-def wait_event_with_condition(event_queue, condition_cb, timeout, remove):
-    flag = Event()
-    flag.set()
+def wait_event_with_condition(event_queue: list, condition_cb: Callable,
+                              timeout: float, remove: bool) -> Any:
+    """Wait for an event in event_queue that meets condition_cb.
 
-    t = Timer(timeout, timeout_cb, [timeout, flag, condition_cb])
-    t.start()
+    event_queue -- the queue of received events
+    condition_cb -- called with the event, unpacked if it is a tuple
+    timeout -- the timeout in seconds
+    remove -- True to remove the found event from event_queue
 
-    try:
-        while flag.is_set():
-            raise_on_global_end()
-            check_iut_alive()
+    Returns the found event, or None on a timeout. Raises EventTimeoutError
+    on a timeout if enabled by set_fail_on_event_timeout(), so a caller that
+    expects the timeout has to catch it.
+    """
+    deadline = monotonic() + timeout
 
-            for ev in event_queue:
-                if isinstance(ev, tuple):
-                    result = condition_cb(*ev)
-                else:
-                    result = condition_cb(ev)
+    while True:
+        raise_on_global_end()
+        check_iut_alive()
 
-                if result:
-                    if ev and remove:
-                        event_queue.remove(ev)
+        for ev in event_queue:
+            if isinstance(ev, tuple):
+                result = condition_cb(*ev)
+            else:
+                result = condition_cb(ev)
 
-                    return ev
+            if result:
+                if ev and remove:
+                    event_queue.remove(ev)
 
-            # TODO: Use wait() and notify() from threading.Condition
-            #  instead of sleep()
-            sleep(0.1)
-    finally:
-        t.cancel()
+                return ev
 
+        if monotonic() >= deadline:
+            break
+
+        # TODO: Use wait() and notify() from threading.Condition
+        #  instead of sleep()
+        sleep(0.1)
+
+    _on_timeout(timeout, condition_cb, event_queue)
     return None

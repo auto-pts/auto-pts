@@ -26,6 +26,7 @@ import subprocess
 import sys
 import time
 
+from autopts.pybtp.types import EventTimeoutError
 from autopts.utils import get_global_end
 
 from . import ptstypes
@@ -591,6 +592,9 @@ class TestCase(PTSCallback):
             try:
                 cmd.start()
                 return True
+            except EventTimeoutError:
+                # End the test case with the event timeout status
+                raise
             except Exception as e:
                 logging.exception(e)
                 return False

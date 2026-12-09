@@ -48,12 +48,20 @@ from autopts.config import FILE_PATHS
 from autopts.ptsprojects import ptstypes, stack
 from autopts.ptsprojects.boards import get_available_boards, tty_to_com
 from autopts.ptsprojects.ptstypes import E_FATAL_ERROR
-from autopts.ptsprojects.stack.common import check_iut_alive
+from autopts.ptsprojects.stack.common import check_iut_alive, set_fail_on_event_timeout
 from autopts.ptsprojects.testcase import PTSCallback, TestCaseLT1, TestCaseLT2, TestCaseLT3
 from autopts.ptsprojects.testcase_db import TestCaseTable
 from autopts.pybtp import btp
 from autopts.pybtp.btp import get_iut_method as get_iut
-from autopts.pybtp.types import BTPError, BTPFatalError, BTPInitError, IUTExitedError, MissingWIDError, SynchError
+from autopts.pybtp.types import (
+    BTPError,
+    BTPFatalError,
+    BTPInitError,
+    EventTimeoutError,
+    IUTExitedError,
+    MissingWIDError,
+    SynchError,
+)
 from autopts.utils import (
     CounterWithFlag,
     InterruptableThread,
@@ -1071,6 +1079,9 @@ def get_error_code(exc):
     elif isinstance(exc, BTPInitError):
         error_code = ptstypes.E_IUT_INIT_ERROR
 
+    elif isinstance(exc, EventTimeoutError):
+        error_code = ptstypes.E_EVENT_TIMEOUT
+
     elif error_code is None:
         error_code = ptstypes.E_FATAL_ERROR
 
@@ -1112,6 +1123,8 @@ class LTThread(InterruptableThread):
         super().__init__(name=name)
         self._args = args
         self.locked = False
+        # True if the test case was stopped because another LT ended first
+        self.stopped_externally: bool = False
 
     def run(self):
         exceptions = self._args[2]
@@ -1269,6 +1282,7 @@ class LTThread(InterruptableThread):
 
             if finish_count.is_set():
                 test_case.state = E_FATAL_ERROR
+                self.stopped_externally = True
                 log('Test case stopped externally')
 
             log("After run_test_case error_code=%r status=%r",
@@ -1379,6 +1393,7 @@ def run_test_case(ptses, test_case_instances, test_case_name, stats,
         thread_list.append(thread)
         thread.start()
 
+    lt_threads = list(thread_list)
     superguard_timeout = False
     try:
         if mode == AutoPTSMode.GUI_CLIENT_ONLY:
@@ -1418,6 +1433,11 @@ def run_test_case(ptses, test_case_instances, test_case_name, stats,
             test_case_lts[0].status = 'SUPERGUARD TIMEOUT'
 
     logger.removeHandler(file_handler)
+
+    # Report the status of the LT that failed, not of the LTs it stopped
+    for thread, test_case_lt in zip(lt_threads, test_case_lts, strict=False):
+        if test_case_lt.status != "PASS" and not thread.stopped_externally:
+            return test_case_lt.status
 
     for test_case_lt in test_case_lts:
         if test_case_lt.status != "PASS":
@@ -1750,6 +1770,7 @@ class Client:
         init_pts(self.args, self.ptses)
 
         btp.init(self.get_iut)
+        set_fail_on_event_timeout(not self.args.allow_event_timeout)
         self.init_iutctl(self.args)
 
         # This is a part of a workaround that allows threads to receive

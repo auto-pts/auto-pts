@@ -439,7 +439,7 @@ class Gap:
 
     def get_passkey(self, timeout=5):
         if self.passkey.data is None:
-            wait_for_event(timeout, lambda: self.passkey.data)
+            wait_for_event(timeout, lambda: self.passkey.data is not None)
 
         return self.passkey.data
 

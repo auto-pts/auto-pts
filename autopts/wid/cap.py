@@ -47,6 +47,7 @@ from autopts.pybtp.types import (
     ASCSState,
     BAPAnnouncement,
     CAPAnnouncement,
+    EventTimeoutError,
     PaSyncRequest,
     PaSyncState,
     WIDParams,
@@ -313,9 +314,13 @@ def com_bst_discover_broadcaster(addr_type: int, addr: str) -> dict | None:
     """
     stack = get_stack()
 
-    ev = stack.bap.wait_baa_found_ev(addr_type, addr, 1, False)
-    if ev is not None and stack.bap.wait_bis_found_ev(ev['broadcast_id'], 1, False) is not None:
-        return ev
+    try:
+        ev = stack.bap.wait_baa_found_ev(addr_type, addr, 1, False)
+        if ev is not None and stack.bap.wait_bis_found_ev(ev['broadcast_id'], 1, False) is not None:
+            return ev
+    except EventTimeoutError:
+        # Not found yet
+        pass
 
     btp.bap_broadcast_sink_setup()
     btp.bap_broadcast_scan_start()
@@ -470,9 +475,11 @@ def hdl_wid_345(params: WIDParams):
     # Issue: On PTS 8.5.3, if we send a new command before the second was received, it will be ignored
     # Fix: Wait for second update
     # note: it would be better to wait for PA SYNC == 0x02 with BIS SYNC = 1
+    # WID 414 checks this notification later in the UTB test cases
     ev = stack.bap.wait_broadcast_receive_state_ev(
         broadcast_id, addr_type, addr, broadcaster_addr_type,
-        broadcaster_addr, WildCard(), timeout=10, remove=True)
+        broadcaster_addr, WildCard(), timeout=10,
+        remove=not test_name.startswith("CAP/INI/UTB/BV-"))
 
     if ev is None:
         log('No broadcast receive state event 2')
@@ -587,9 +594,15 @@ def hdl_wid_347(params: WIDParams):
     # Issue: On PTS 8.5.3, if we send a new command before the second was received, it will be ignored
     # Fix: Wait for second update
     # note: it would be better to wait for PA SYNC == 0x02 with BIS SYNC = 1
-    ev = stack.bap.wait_broadcast_receive_state_ev(
-        broadcast_id, addr_type, addr, broadcaster_addr_type,
-        broadcaster_addr, WildCard(), timeout=10, remove=True)
+    try:
+        ev = stack.bap.wait_broadcast_receive_state_ev(
+            broadcast_id, addr_type, addr, broadcaster_addr_type,
+            broadcaster_addr, WildCard(), timeout=10, remove=True)
+    except EventTimeoutError:
+        if not is_stop_test:
+            raise
+        # The state may come in one update only, see below
+        ev = None
 
     if is_stop_test:
         # Modify Source has to stop a reception that is ongoing: wait until the Scan Delegator has synchronized to
@@ -604,6 +617,10 @@ def hdl_wid_347(params: WIDParams):
             if ev is None:
                 log('No broadcast receive state event with BIS synchronized')
                 return False
+
+    if ev is None:
+        log('No broadcast receive state event')
+        return False
 
     # stop sync with Modify Source
     padv_sync = PaSyncRequest.NO_SYNC
@@ -870,21 +887,17 @@ def hdl_wid_400(params: WIDParams):
                         (lt_count == 3 and params.test_case_name.endswith('LT3')):
         # Zephyr CAP API starts all streams in group at once
         btp.cap_unicast_audio_start(cig_id, defs.CAP_UNICAST_AUDIO_START_SET_TYPE_AD_HOC)
-        ev = stack.cap.wait_unicast_start_completed_ev(cig_id, 10)
-        if ev is None:
-            return False
 
-        # We could wait for this, but Zephyr controller has issue with the second CIS,
-        # so PTS does not send Streaming notification.
+        # The Unicast Audio Start procedure completes when the ASEs are streaming. PTS does not
+        # start streaming in all test cases, e.g. CAP/INI/UST/BV-01-C ends after Enable.
         for config in ases:
-            # Wait for the ASE states to be changed to streaming
             ev = stack.ascs.wait_ascs_ase_state_changed_ev(config.addr_type,
                                                            config.addr,
                                                            config.ase_id,
-                                                           ASCSState.STREAMING,
+                                                           ASCSState.ENABLING,
                                                            20)
             if ev is None:
-                log('hdl_wid_400 exit, not streaming')
+                log('hdl_wid_400 exit, not enabling')
                 return False
 
     return True
@@ -1072,13 +1085,17 @@ def hdl_wid_414(params: WIDParams):
     broadcaster_addr_type = Addr.le_random if stack.gap.iut_addr_is_random() else Addr.le_public
     broadcast_id = stack.cap.local_broadcast_id
 
-    padv_sync = PaSyncRequest.SYNC_NO_PAST
     ev = stack.bap.wait_broadcast_receive_state_ev(
         broadcast_id, addr_type, addr, broadcaster_addr_type,
-        broadcaster_addr, padv_sync, timeout=10, remove=False)
+        broadcaster_addr, PaSyncState.SYNCED, timeout=10, remove=False)
 
     if ev is None:
         log('No broadcast receive state event 4')
+        return False
+
+    bis_sync = int.from_bytes(ev['subgroups'][:4], 'little')
+    if bis_sync == 0:
+        log('Lower Tester is not synchronized to any BIS')
         return False
 
     return True
@@ -1169,14 +1186,10 @@ def hdl_wid_20100(params: WIDParams):
     stack = get_stack()
     btp.gap_connect(addr, addr_type)
     stack.gap.wait_for_connection(timeout=5, addr=addr)
-    sec_lvl = stack.gap.gap_wait_for_sec_lvl_change(min_level=2, addr=addr)
-
-    # Workaround for issue described by PTS Request ID 190838
+    btp.gap_pair(addr, addr_type)
+    sec_lvl = stack.gap.gap_wait_for_sec_lvl_change(min_level=2, timeout=30, addr=addr)
     if sec_lvl < 2:
-        btp.gap_pair(addr, addr_type)
-        sec_lvl = stack.gap.gap_wait_for_sec_lvl_change(min_level=2, addr=addr)
-        if sec_lvl < 2:
-            return False
+        return False
 
     btp.cap_discover(addr_type, addr)
     stack.cap.wait_discovery_completed_ev(addr_type, addr, 30)

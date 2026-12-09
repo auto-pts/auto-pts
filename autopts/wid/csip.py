@@ -20,7 +20,7 @@ import time
 
 from autopts.ptsprojects.stack import get_stack
 from autopts.pybtp import btp, defs
-from autopts.pybtp.types import AdType, OwnAddrType, WIDParams, gap_settings_btp2txt
+from autopts.pybtp.types import AdType, EventTimeoutError, OwnAddrType, WIDParams, gap_settings_btp2txt
 
 log = logging.debug
 
@@ -219,12 +219,8 @@ def hdl_wid_20100(params: WIDParams):
 
     btp.gap_connect(addr, addr_type)
     stack.gap.wait_for_connection(timeout=10, addr=addr)
-    sec_lvl = stack.gap.gap_wait_for_sec_lvl_change(level=2, timeout=10, addr=addr)
-
-    # Workaround for issue described by PTS Request ID 170874
-    if sec_lvl != 2:
-        btp.gap_pair(addr, addr_type)
-        stack.gap.gap_wait_for_sec_lvl_change(level=2, timeout=30, addr=addr)
+    btp.gap_pair(addr, addr_type)
+    stack.gap.gap_wait_for_sec_lvl_change(min_level=2, timeout=30, addr=addr)
 
     # CSIP/CL/SP/BV-07-C will receive the WID 20101. Hence, no need to perform discovery here.
 
@@ -310,7 +306,10 @@ def hdl_wid_20107(params: WIDParams):
     addr_type = btp.pts_addr_type_get()
     addr = btp.pts_addr_get()
     btp.csip_discover(addr_type, addr)
-    ev = stack.csip.wait_sirk_ev(addr_type, addr, 10, remove=False)
+    try:
+        ev = stack.csip.wait_sirk_ev(addr_type, addr, 10, remove=False)
+    except EventTimeoutError:
+        ev = None
     stack.csip.wid_cnt += 1
     if params.test_case_name == 'CSIP/CL/SPE/BI-04-C':
         # This test validates that Discovery procedure was stopped.
@@ -348,7 +347,6 @@ def hdl_wid_20110(params: WIDParams):
             return True
         if stack.csip.wid_cnt == 1:
             stack.csip.wid_cnt += 1
-            stack.csip.wait_lock_ev(10)
             return True
         btp.csip_set_coordinator_lock()
         stack.csip.wait_lock_ev(10)
