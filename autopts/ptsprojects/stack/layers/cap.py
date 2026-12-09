@@ -25,6 +25,9 @@ class CAP:
         }
 
         self.local_broadcast_id = 0x123456
+        # The subgroups of the last Add Source written by the IUT to each Lower Tester, in the Receive State layout.
+        # The key is (address type, address) of the Lower Tester.
+        self.added_src_subgroups: dict[tuple[int, str], bytes] = {}
 
     def event_received(self, event_type, event_data_tuple):
         self.event_queues[event_type].append(event_data_tuple)

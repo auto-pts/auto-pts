@@ -357,6 +357,8 @@ def hdl_wid_345(params: WIDParams):
         addr_type = pts_addr_type_get()
 
     test_name = params.test_case_name.removesuffix("_LT2")
+    # WID 414 checks the Receive State notifications later in the UTB test cases
+    is_utb = test_name.startswith("CAP/INI/UTB/BV-")
 
     # The IUT discovers the Broadcast Source with the Broadcast Sink scan and adds it to the Scan Delegator
     is_com_bst_add_source = test_name in [
@@ -453,6 +455,7 @@ def hdl_wid_345(params: WIDParams):
         metadata = contexts.to_bytes()
     metadata_len = len(metadata)
     subgroups = struct.pack('<IB', bis_sync, metadata_len) + metadata
+    stack.cap.added_src_subgroups[(addr_type, addr)] = subgroups
     btp.bap_add_broadcast_src(advertiser_sid, broadcast_id, padv_sync,
                               padv_interval, num_subgroups, subgroups,
                               broadcaster_addr_type, broadcaster_addr,
@@ -460,7 +463,7 @@ def hdl_wid_345(params: WIDParams):
 
     ev = stack.bap.wait_broadcast_receive_state_ev(
         broadcast_id, addr_type, addr, broadcaster_addr_type,
-        broadcaster_addr, WildCard(), timeout=10, remove=True)
+        broadcaster_addr, WildCard(), timeout=10, remove=not is_utb)
 
     if ev is None:
         log('No broadcast receive state event 1')
@@ -475,9 +478,16 @@ def hdl_wid_345(params: WIDParams):
     # Issue: On PTS 8.5.3, if we send a new command before the second was received, it will be ignored
     # Fix: Wait for second update
     # note: it would be better to wait for PA SYNC == 0x02 with BIS SYNC = 1
-    ev = stack.bap.wait_broadcast_receive_state_ev(
-        broadcast_id, addr_type, addr, broadcaster_addr_type,
-        broadcaster_addr, WildCard(), timeout=10, remove=True)
+    if is_utb:
+        # The first event is not removed, so wait for the one with the BIS synchronized.
+        # It may be the same event.
+        ev = stack.bap.wait_broadcast_receive_state_ev(
+            broadcast_id, addr_type, addr, broadcaster_addr_type,
+            broadcaster_addr, PaSyncState.SYNCED, subgroups=subgroups, timeout=10, remove=False)
+    else:
+        ev = stack.bap.wait_broadcast_receive_state_ev(
+            broadcast_id, addr_type, addr, broadcaster_addr_type,
+            broadcaster_addr, WildCard(), timeout=10, remove=True)
 
     if ev is None:
         log('No broadcast receive state event 2')
@@ -1091,13 +1101,17 @@ def hdl_wid_414(params: WIDParams):
     broadcaster_addr_type = Addr.le_random if stack.gap.iut_addr_is_random() else Addr.le_public
     broadcast_id = stack.cap.local_broadcast_id
 
-    padv_sync = PaSyncRequest.SYNC_NO_PAST
+    subgroups = stack.cap.added_src_subgroups.get((addr_type, addr))
+    if subgroups is None:
+        log('The IUT did not add the Broadcast Source to the Lower Tester')
+        return False
+
     ev = stack.bap.wait_broadcast_receive_state_ev(
         broadcast_id, addr_type, addr, broadcaster_addr_type,
-        broadcaster_addr, padv_sync, timeout=10, remove=False)
+        broadcaster_addr, PaSyncState.SYNCED, subgroups=subgroups, timeout=10, remove=False)
 
     if ev is None:
-        log('No broadcast receive state event 4')
+        log('Lower Tester is not synchronized to the BIS')
         return False
 
     return True
