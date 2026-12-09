@@ -345,7 +345,6 @@ def hdl_wid_20110(params: WIDParams):
             return True
         if stack.csip.wid_cnt == 1:
             stack.csip.wid_cnt += 1
-            stack.csip.wait_lock_ev(10)
             return True
         btp.csip_set_coordinator_lock()
         stack.csip.wait_lock_ev(10)
