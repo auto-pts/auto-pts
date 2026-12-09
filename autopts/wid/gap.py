@@ -1022,11 +1022,6 @@ def hdl_wid_144(params: WIDParams):
     return False
 
 
-def hdl_wid_148(_: WIDParams):
-    btp.gap_connect()
-    return not btp.gap_wait_for_connection(10)
-
-
 def hdl_wid_149(_: WIDParams):
     """
         Please prepare IUT to send an advertising report with Appearance Data.
