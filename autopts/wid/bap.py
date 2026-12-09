@@ -647,17 +647,10 @@ def ascs_release(addr_type: int, addr: str, ase_id: int) -> bool:
     if ev is None:
         return False
 
-    # TODO multi state could be handled in wait_ascs_ase_state_changed_ev
-    for _i in range(15):
-        ev = stack.ascs.wait_ascs_ase_state_changed_ev(addr_type, addr, ase_id, ASCSState.IDLE, 1)
-        if ev:
-            return True
+    ev = stack.ascs.wait_ascs_ase_state_changed_ev(addr_type, addr, ase_id,
+                                                   (ASCSState.IDLE, ASCSState.CODEC_CONFIGURED), 30)
 
-        ev = stack.ascs.wait_ascs_ase_state_changed_ev(addr_type, addr, ase_id, ASCSState.CODEC_CONFIGURED, 1)
-        if ev:
-            return True
-
-    return False
+    return ev is not None
 
 
 # wid handlers section begin

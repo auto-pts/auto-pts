@@ -42,11 +42,18 @@ class ASCS:
             lambda _addr_type, _addr, *_: (addr_type, addr) == (_addr_type, _addr),
             timeout, remove)
 
-    def wait_ascs_ase_state_changed_ev(self, addr_type, addr, ase_id, state, timeout, remove=True):
+    def wait_ascs_ase_state_changed_ev(self, addr_type, addr, ase_id, state: int | tuple[int, ...], timeout,
+                                       remove=True):
+        """Wait for the ASE to change to the given state.
+
+        state -- the ASE state, or a tuple of states to wait for any of them
+        """
+        states = state if isinstance(state, tuple) else (state,)
+
         return wait_event_with_condition(
             self.event_queues[defs.BTP_ASCS_EV_ASE_STATE_CHANGED],
             lambda _addr_type, _addr, _ase_id, _state, *_:
-            (addr_type, addr, ase_id, state) == (_addr_type, _addr, _ase_id, _state),
+            (addr_type, addr, ase_id) == (_addr_type, _addr, _ase_id) and _state in states,
             timeout, remove)
 
     def wait_ascs_cis_connected_ev(self, addr_type, addr, ase_id, cis_id, timeout=10, remove=True):
