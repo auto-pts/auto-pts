@@ -887,21 +887,17 @@ def hdl_wid_400(params: WIDParams):
                         (lt_count == 3 and params.test_case_name.endswith('LT3')):
         # Zephyr CAP API starts all streams in group at once
         btp.cap_unicast_audio_start(cig_id, defs.CAP_UNICAST_AUDIO_START_SET_TYPE_AD_HOC)
-        ev = stack.cap.wait_unicast_start_completed_ev(cig_id, 10)
-        if ev is None:
-            return False
 
-        # We could wait for this, but Zephyr controller has issue with the second CIS,
-        # so PTS does not send Streaming notification.
+        # The Unicast Audio Start procedure completes when the ASEs are streaming. PTS does not
+        # start streaming in all test cases, e.g. CAP/INI/UST/BV-01-C ends after Enable.
         for config in ases:
-            # Wait for the ASE states to be changed to streaming
             ev = stack.ascs.wait_ascs_ase_state_changed_ev(config.addr_type,
                                                            config.addr,
                                                            config.ase_id,
-                                                           ASCSState.STREAMING,
+                                                           ASCSState.ENABLING,
                                                            20)
             if ev is None:
-                log('hdl_wid_400 exit, not streaming')
+                log('hdl_wid_400 exit, not enabling')
                 return False
 
     return True
