@@ -1123,6 +1123,12 @@ class LTThread(InterruptableThread):
         super().__init__(name=name)
         self._args = args
         self.locked = False
+        # True if the test case was stopped because another LT ended first
+        self.stopped_externally: bool = False
+        # Verdict other than PASS that PTS reported before the LT was stopped
+        self.failed_verdict: str | None = None
+        # True once the LT stops its test case. PTS may still send a verdict then.
+        self.stopping: bool = False
 
     def run(self):
         exceptions = self._args[2]
@@ -1191,6 +1197,8 @@ class LTThread(InterruptableThread):
             return
 
         error_code = None
+        failed_first = False
+        barrier_broken = False
         pts.callback.cleanup()
 
         try:
@@ -1250,6 +1258,11 @@ class LTThread(InterruptableThread):
                     pts.set_wid_response(response)
 
             except BaseException as test_case_error:
+                self.stopping = True
+                # Other LTs stop this one with a broken barrier or an interrupt.
+                # An interrupt comes only after finish_count is set.
+                barrier_broken = isinstance(test_case_error, threading.BrokenBarrierError)
+                failed_first = not finish_count.is_set() and not barrier_broken
                 try:
                     self.locked = self.interrupt_lock.acquire(blocking=False)
                 except KeyboardInterrupt:
@@ -1278,8 +1291,15 @@ class LTThread(InterruptableThread):
                 if not self.locked:
                     self.locked = self.interrupt_lock.acquire(blocking=False)
 
+            # The loop may end before it reads the verdict
+            if self.failed_verdict and test_case.status == "RUNNING":
+                test_case.status = self.failed_verdict
+
             if finish_count.is_set():
                 test_case.state = E_FATAL_ERROR
+
+            if (finish_count.is_set() or barrier_broken) and not failed_first and not self.failed_verdict:
+                self.stopped_externally = True
                 log('Test case stopped externally')
 
             log("After run_test_case error_code=%r status=%r",
@@ -1295,6 +1315,9 @@ class LTThread(InterruptableThread):
         except Exception as error:
             logging.exception(error)
             error_code = get_error_code(error)
+            # Another LT ended before this one started the test case
+            if isinstance(error, SynchError):
+                self.stopped_externally = True
 
         except BaseException as ex:
             logging.exception(ex)
@@ -1320,6 +1343,9 @@ class LTThread(InterruptableThread):
 
     def set_test_case_result(self, status):
         if status != 'PASS':
+            finish_count = self._args[3]
+            if not self.stopping and not finish_count.is_set():
+                self.failed_verdict = status
             # No point in waiting longer at the thread barrier
             self.cancel_sync_points()
 
@@ -1390,6 +1416,7 @@ def run_test_case(ptses, test_case_instances, test_case_name, stats,
         thread_list.append(thread)
         thread.start()
 
+    lt_threads = list(thread_list)
     superguard_timeout = False
     try:
         if mode == AutoPTSMode.GUI_CLIENT_ONLY:
@@ -1429,6 +1456,11 @@ def run_test_case(ptses, test_case_instances, test_case_name, stats,
             test_case_lts[0].status = 'SUPERGUARD TIMEOUT'
 
     logger.removeHandler(file_handler)
+
+    # Report the status of the LT that failed, not of the LTs it stopped
+    for thread, test_case_lt in zip(lt_threads, test_case_lts, strict=False):
+        if test_case_lt.status != "PASS" and not thread.stopped_externally:
+            return test_case_lt.status
 
     for test_case_lt in test_case_lts:
         if test_case_lt.status != "PASS":
