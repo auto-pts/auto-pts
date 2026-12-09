@@ -834,17 +834,10 @@ def hdl_wid_20100(params: WIDParams):
     stack = get_stack()
     btp.gap_connect(addr, addr_type)
     stack.gap.wait_for_connection(timeout=10, addr=addr)
-    try:
-        sec_lvl = stack.gap.gap_wait_for_sec_lvl_change(min_level=2, addr=addr)
-    except EventTimeoutError:
-        sec_lvl = 0
-
-    # Workaround for issue described by PTS Request ID 190838
+    btp.gap_pair(addr, addr_type)
+    sec_lvl = stack.gap.gap_wait_for_sec_lvl_change(min_level=2, timeout=30, addr=addr)
     if sec_lvl < 2:
-        btp.gap_pair(addr, addr_type)
-        sec_lvl = stack.gap.gap_wait_for_sec_lvl_change(min_level=2, addr=addr)
-        if sec_lvl < 2:
-            return False
+        return False
 
     # race condition: connect will cause pairing, which might trigger numeric comparison, but
     # PTS will show WID2004 to let us confirm, which we cannot if we're still in this function
