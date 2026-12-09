@@ -475,9 +475,11 @@ def hdl_wid_345(params: WIDParams):
     # Issue: On PTS 8.5.3, if we send a new command before the second was received, it will be ignored
     # Fix: Wait for second update
     # note: it would be better to wait for PA SYNC == 0x02 with BIS SYNC = 1
+    # WID 414 checks this notification later in the UTB test cases
     ev = stack.bap.wait_broadcast_receive_state_ev(
         broadcast_id, addr_type, addr, broadcaster_addr_type,
-        broadcaster_addr, WildCard(), timeout=10, remove=True)
+        broadcaster_addr, WildCard(), timeout=10,
+        remove=not test_name.startswith("CAP/INI/UTB/BV-"))
 
     if ev is None:
         log('No broadcast receive state event 2')
@@ -1087,13 +1089,17 @@ def hdl_wid_414(params: WIDParams):
     broadcaster_addr_type = Addr.le_random if stack.gap.iut_addr_is_random() else Addr.le_public
     broadcast_id = stack.cap.local_broadcast_id
 
-    padv_sync = PaSyncRequest.SYNC_NO_PAST
     ev = stack.bap.wait_broadcast_receive_state_ev(
         broadcast_id, addr_type, addr, broadcaster_addr_type,
-        broadcaster_addr, padv_sync, timeout=10, remove=False)
+        broadcaster_addr, PaSyncState.SYNCED, timeout=10, remove=False)
 
     if ev is None:
         log('No broadcast receive state event 4')
+        return False
+
+    bis_sync = int.from_bytes(ev['subgroups'][:4], 'little')
+    if bis_sync == 0:
+        log('Lower Tester is not synchronized to any BIS')
         return False
 
     return True
