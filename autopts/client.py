@@ -1123,6 +1123,8 @@ class LTThread(InterruptableThread):
         super().__init__(name=name)
         self._args = args
         self.locked = False
+        # True if the test case was stopped because another LT ended first
+        self.stopped_externally: bool = False
 
     def run(self):
         exceptions = self._args[2]
@@ -1280,6 +1282,7 @@ class LTThread(InterruptableThread):
 
             if finish_count.is_set():
                 test_case.state = E_FATAL_ERROR
+                self.stopped_externally = True
                 log('Test case stopped externally')
 
             log("After run_test_case error_code=%r status=%r",
@@ -1390,6 +1393,7 @@ def run_test_case(ptses, test_case_instances, test_case_name, stats,
         thread_list.append(thread)
         thread.start()
 
+    lt_threads = list(thread_list)
     superguard_timeout = False
     try:
         if mode == AutoPTSMode.GUI_CLIENT_ONLY:
@@ -1429,6 +1433,11 @@ def run_test_case(ptses, test_case_instances, test_case_name, stats,
             test_case_lts[0].status = 'SUPERGUARD TIMEOUT'
 
     logger.removeHandler(file_handler)
+
+    # Report the status of the LT that failed, not of the LTs it stopped
+    for thread, test_case_lt in zip(lt_threads, test_case_lts, strict=False):
+        if test_case_lt.status != "PASS" and not thread.stopped_externally:
+            return test_case_lt.status
 
     for test_case_lt in test_case_lts:
         if test_case_lt.status != "PASS":
