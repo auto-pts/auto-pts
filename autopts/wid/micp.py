@@ -20,7 +20,7 @@ import sys
 
 from autopts.ptsprojects.stack import get_stack
 from autopts.pybtp import btp, defs
-from autopts.pybtp.types import EventTimeoutError, WIDParams
+from autopts.pybtp.types import WIDParams
 
 log = logging.debug
 
@@ -156,11 +156,8 @@ def hdl_wid_20100(params: WIDParams):
     stack = get_stack()
     btp.gap_connect()
     stack.gap.wait_for_connection(timeout=5, addr=addr)
-    try:
-        stack.gap.gap_wait_for_sec_lvl_change(min_level=2, timeout=30)
-    except EventTimeoutError:
-        # The IUT may still pair when PTS rejects the discovery
-        pass
+    btp.gap_pair(addr, addr_type)
+    stack.gap.gap_wait_for_sec_lvl_change(min_level=2, timeout=30, addr=addr)
     btp.micp_discover(addr_type, addr)
     ev = stack.micp.wait_discovery_completed_ev(addr_type, addr, 30, remove=False)
     if ev is None:
