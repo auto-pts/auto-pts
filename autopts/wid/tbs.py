@@ -14,7 +14,6 @@
 #
 
 import logging
-import re
 
 from autopts.ptsprojects.stack import get_stack
 from autopts.pybtp import btp
@@ -29,27 +28,6 @@ def hdl_wid_101(params: WIDParams):
 
     btp.tbs_remote_incoming(0, 'tel:+19991111234', 'tel:+19991111235',
                             'tel:+19991110011')
-
-    return True
-
-
-def hdl_wid_106(params: WIDParams):
-    """Please make a call ID (1) to the Remotely Held state."""
-
-    call_id = re.findall(r'Please make a call ID \((\d+)\)', params.description)
-    btp.tbs_remote_hold_call(int(call_id[0]))
-
-    return True
-
-
-def hdl_wid_110(params: WIDParams):
-    """Please make one of call (Call ID: 2) to the locally
-     and remotely held state."""
-
-    call_id_list = re.findall(r'Call ID: (\d+)', params.description)
-    call_id = int(call_id_list[0])
-    btp.tbs_remote_hold_call(call_id)
-    btp.tbs_hold_call(call_id)
 
     return True
 
@@ -138,15 +116,6 @@ def hdl_wid_20001(_: WIDParams):
     btp.gap_set_connectable()
     btp.gap_start_advertising(ad=stack.gap.ad)
 
-    return True
-
-
-def hdl_wid_20002(_: WIDParams):
-    """
-    Please prepare IUT into an L2CAP Credit Based Connection connectable mode.
-    Description: Verify that the Implementation Under Test (IUT) can accept
-    L2CAP_CREDIT_BASED_CONNECTION_REQ from PTS.
-    """
     return True
 
 

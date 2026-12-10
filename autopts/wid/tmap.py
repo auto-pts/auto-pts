@@ -761,33 +761,6 @@ def hdl_wid_522(params: WIDParams):
     return True
 
 
-# Copy & paste from wid/gap.py
-def hdl_wid_2004(params: WIDParams):
-    """
-    Please confirm that 6-digit number is matched with [passkey].
-    """
-    pattern = r'[\d]{6}'
-    passkey = re.search(pattern, params.description)[0]
-    stack = get_stack()
-    if params.test_case_name.endswith('LT2'):
-        bd_addr = lt2_addr_get()
-        bd_addr_type = lt2_addr_type_get()
-    else:
-        bd_addr = pts_addr_get()
-        bd_addr_type = pts_addr_type_get()
-
-    if stack.gap.get_passkey() is None:
-        return False
-
-    btp.gap_passkey_confirm_response(bd_addr, bd_addr_type, passkey)
-    match = stack.gap.passkey.data == passkey
-
-    # clear passkey for repeated pairing attempts
-    stack.gap.passkey.data = None
-
-    return match
-
-
 wid_20001_settings = {
     # sink locations (0 - don't care)
     'TMAP/UMR/ASC/BV-04-C':     (1),
