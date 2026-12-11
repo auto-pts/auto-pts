@@ -80,9 +80,3 @@ def hdl_wid_142(_: WIDParams):
 def hdl_wid_400(_: WIDParams):
 
     return True
-
-
-def hdl_wid_402(_: WIDParams):
-    """Please initiate an L2CAP Credit Based Connection using LE signaling channel to the PTS."""
-
-    return True

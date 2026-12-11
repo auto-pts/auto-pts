@@ -1276,14 +1276,6 @@ def hdl_wid_20110(params: WIDParams):
     return True
 
 
-def hdl_wid_20128(_: WIDParams):
-    """
-        Please remove LTK from IUT before proceeding.
-    """
-    btp.gap_unpair()
-    return True
-
-
 def hdl_wid_20115(params: WIDParams):
     """
         Please initiate a GATT disconnection to the PTS.

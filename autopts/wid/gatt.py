@@ -107,14 +107,6 @@ def hdl_wid_1(params: WIDParams):
     return True
 
 
-def hdl_wid_2(params: WIDParams):
-    if 'LT2' in params.test_case_name:
-        btp.gap_connect(btp.lt2_addr_get(), btp.lt2_addr_type_get())
-    else:
-        btp.gap_connect(btp.pts_addr_get(), btp.pts_addr_type_get())
-    return True
-
-
 def hdl_wid_3(params: WIDParams):
     if 'LT2' in params.test_case_name:
         btp.gap_disconnect(btp.lt2_addr_get(), btp.lt2_addr_type_get())
@@ -497,10 +489,6 @@ def hdl_wid_32(params: WIDParams):
     return btp.verify_att_error(params.description)
 
 
-def hdl_wid_34(_: WIDParams):
-    return True
-
-
 def hdl_wid_35(params: WIDParams):
     # Partial matches are allowed for WID 35 as the verify values may be truncated to ATT_MTU
     return btp.verify_description_truncated(params.description)
@@ -810,10 +798,6 @@ def hdl_wid_66(params: WIDParams):
     return btp.verify_att_error(params.description)
 
 
-def hdl_wid_67(params: WIDParams):
-    return btp.verify_att_error(params.description)
-
-
 def hdl_wid_69(params: WIDParams):
     MMI.reset()
     MMI.parse_description(params.description)
@@ -853,22 +837,6 @@ def hdl_wid_71(_: WIDParams):
     return True
 
 
-def hdl_wid_72(params: WIDParams):
-    MMI.reset()
-    MMI.parse_description(params.description)
-
-    hdl = MMI.args[0]
-
-    if not hdl:
-        logging.error("parsing error")
-        return False
-
-    btp.gattc_signed_write(btp.pts_addr_type_get(), btp.pts_addr_get(),
-                           hdl, '12', None)
-
-    return True
-
-
 def hdl_wid_74(params: WIDParams):
     MMI.reset()
     MMI.parse_description(params.description)
@@ -889,26 +857,6 @@ def hdl_wid_74(params: WIDParams):
         pass
 
     return True
-
-
-def hdl_wid_75(params: WIDParams):
-    MMI.reset()
-    MMI.parse_description(params.description)
-    if not MMI.args:
-        logging.debug("parsing error")
-
-    handle = int(MMI.args[0], 16)
-    value = int(MMI.args[1], 16)
-
-    stack = get_stack()
-
-    val = stack.gatt.wait_attr_value_changed(handle, 10)
-    if val is None:
-        return False
-
-    val = int(val, 16)
-
-    return val == value
 
 
 def hdl_wid_76(params: WIDParams):
@@ -964,44 +912,6 @@ def hdl_wid_77(params: WIDParams):
                                  btp.pts_addr_get(),
                                  hdl, length + 1, '12', length + 2)
         btp.gattc_write_reliable_rsp(True)
-
-    return True
-
-
-def hdl_wid_80(params: WIDParams):
-    MMI.reset()
-    MMI.parse_description(params.description)
-
-    hdl = MMI.args[0]
-    val_mtp = MMI.args[1]
-
-    if not hdl or not val_mtp:
-        logging.error("parsing error")
-        return False
-
-    btp.gattc_write(btp.pts_addr_type_get(), btp.pts_addr_get(),
-                    hdl, '1234', val_mtp)
-
-    btp.gattc_write_rsp(True)
-
-    return True
-
-
-def hdl_wid_81(params: WIDParams):
-    MMI.reset()
-    MMI.parse_description(params.description)
-
-    hdl = MMI.args[0]
-    val_mtp = int(MMI.args[1], 10) + 1
-
-    if not hdl or not val_mtp:
-        logging.error("parsing error")
-        return False
-
-    btp.gattc_write_long(btp.pts_addr_type_get(), btp.pts_addr_get(),
-                         hdl, 0, '12', val_mtp)
-
-    btp.gattc_write_long_rsp(True)
 
     return True
 
@@ -1154,114 +1064,6 @@ def hdl_wid_99(params: WIDParams):
     btp.gattc_cfg_indicate(btp.pts_addr_type_get(), btp.pts_addr_get(),
                            1, handle)
 
-    return True
-
-
-def hdl_wid_102(params: WIDParams):
-    pattern = re.compile(r"(ATTRIBUTE\sHANDLE|"
-                         r"INCLUDED\sSERVICE\sATTRIBUTE\sHANDLE|"
-                         r"END\sGROUP\sHANDLE|"
-                         "UUID|"
-                         "PROPERTIES|"
-                         "HANDLE|"
-                         r"SECONDARY\sSERVICE)\s?=\s?'([0-9a-fA-F]+)'", re.IGNORECASE)
-    params = pattern.findall(params.description)
-    if not params:
-        logging.error("parsing error")
-        return False
-
-    params = {k.upper(): v for (k, v) in params}
-    db = gatt_server_fetch_db()
-
-    if "INCLUDED SERVICE ATTRIBUTE HANDLE" in params:
-        incl_handle = int(params.get('INCLUDED SERVICE ATTRIBUTE HANDLE'), 16)
-        attr = db.attr_lookup_handle(incl_handle)
-        if attr is None or not isinstance(attr, GattService):
-            logging.error("service not found")
-            return False
-
-        incl_uuid = attr.uuid
-        attr = db.attr_lookup_handle(int(params.get('ATTRIBUTE HANDLE'), 16))
-        if attr is None or not isinstance(attr, GattServiceIncluded):
-            logging.error("included not found")
-            return False
-
-        if attr.end_grp_hdl != int(params.get('END GROUP HANDLE'), 16) \
-                or incl_uuid != params.get('UUID').upper():
-            return False
-
-        return True
-
-    if "PROPERTIES" in params:
-        attr_handle = int(params.get('ATTRIBUTE HANDLE'), 16)
-        attr = db.attr_lookup_handle(attr_handle)
-        if attr is None or not isinstance(attr, GattCharacteristic):
-            logging.error("characteristic not found")
-            return False
-
-        if attr.prop != int(params.get('PROPERTIES'), 16) \
-                or attr.value_handle != int(params.get('HANDLE'), 16) \
-                or attr.uuid != params.get('UUID').upper():
-            return False
-
-        return True
-
-    if "SECONDARY SERVICE" in params:
-        attr_handle = int(params.get('ATTRIBUTE HANDLE'), 16)
-        attr = db.attr_lookup_handle(attr_handle)
-        if attr is None:
-            logging.error("characteristic not found")
-            return False
-
-        if not isinstance(attr, GattSecondary) or \
-                attr.uuid != params.get('SECONDARY SERVICE').upper():
-            return False
-
-        return True
-
-    return False
-
-
-def hdl_wid_104(params: WIDParams):
-    pattern = re.compile(r"(ATTRIBUTE\sHANDLE|"
-                         "VALUE|"
-                         "FORMAT|"
-                         "EXPONENT|"
-                         "UINT|"
-                         "NAMESPACE|"
-                         r"DESCRIPTION)\s?=\s?'?([0-9a-fA-F]+)'?", re.IGNORECASE)
-    params = pattern.findall(params.description)
-    if not params:
-        logging.error("parsing error")
-        return False
-
-    params = {k.upper(): v for (k, v) in params}
-    db = gatt_server_fetch_db()
-
-    attr = db.attr_lookup_handle(int(params.get('ATTRIBUTE HANDLE'), 16))
-    if attr is None or not isinstance(attr, GattCharacteristicDescriptor):
-        logging.error("included not found")
-        return False
-
-    p_format = int(params.get('FORMAT'), 16)
-    p_exponent = int(params.get('EXPONENT'), 16)
-    p_uint = int(params.get('UINT'), 16)
-    p_namespace = int(params.get('NAMESPACE'), 16)
-    p_description = int(params.get('DESCRIPTION'), 16)
-
-    i_format, i_exponent, i_uint, i_namespace, i_description = struct.unpack("<BBHBH", attr.value)
-
-    if p_format != i_format \
-            or p_exponent != i_exponent \
-            or p_uint != i_uint \
-            or p_namespace != i_namespace \
-            or p_description != i_description:
-        return False
-
-    return True
-
-
-def hdl_wid_107(_: WIDParams):
     return True
 
 
@@ -1680,30 +1482,6 @@ def hdl_wid_132(_: WIDParams):
     return True
 
 
-def hdl_wid_133(_: WIDParams):
-    return True
-
-
-def hdl_wid_134(_: WIDParams):
-    return True
-
-
-def hdl_wid_135(params: WIDParams):
-    MMI.reset()
-    MMI.parse_description(params.description)
-
-    hdl = MMI.args[0]
-
-    if not hdl:
-        logging.error("parsing error")
-        return False
-
-    btp.gattc_write(btp.pts_addr_type_get(None), btp.pts_addr_get(None),
-                    hdl, '01', 1)
-    btp.gattc_write_rsp()
-    return True
-
-
 def hdl_wid_136(_: WIDParams):
     btp.gatts_add_svc(0, UUID.VND16_2)
     btp.gatts_start_server()
@@ -1797,14 +1575,6 @@ def hdl_wid_142(params: WIDParams):
 
     btp.gattc_write_rsp()
 
-    return True
-
-
-def hdl_wid_144(_: WIDParams):
-    """
-    Please initiate one L2CAP channel disconnection to the PTS.
-    """
-    btp.l2cap_disconn_eatt_chans(None, None, 1)
     return True
 
 
@@ -2010,17 +1780,6 @@ def hdl_wid_167(params: WIDParams):
     return True
 
 
-def hdl_wid_304(params: WIDParams):
-    MMI.reset()
-    MMI.parse_description(params.description)
-
-    hdl = MMI.args[0]
-    val = MMI.args[1]
-    _, _, data = btp.gatts_get_attr_val(btp.pts_addr_type_get(), btp.pts_addr_get(), hdl)
-    data = hexlify(data).decode().upper()
-    return bool(data in val)
-
-
 def hdl_wid_308(params: WIDParams):
     """
     Please do not send an ATT_Handle_value_Multiple_notification to Lower tester until timeout(30s).
@@ -2080,12 +1839,3 @@ def hdl_wid_400(params: WIDParams):
 
 def hdl_wid_502(_: WIDParams):
     return True
-
-
-def hdl_wid_2000(_: WIDParams):
-    stack = get_stack()
-
-    passkey = stack.gap.get_passkey()
-    stack.gap.passkey.data = None
-
-    return passkey

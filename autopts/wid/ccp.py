@@ -465,12 +465,6 @@ def hdl_wid_20144(params: WIDParams):
     return True
 
 
-def hdl_wid_20145(params: WIDParams):
-    """Please click Yes if IUT support Write Request, otherwise click No."""
-
-    return False
-
-
 def hdl_wid_20206(params: WIDParams):
     """
     Please verify that for each supported characteristic, attribute handle/UUID pair(s)
