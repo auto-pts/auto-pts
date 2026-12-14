@@ -3,6 +3,17 @@ Telephone Bearer Service(ID 27)
 
 Commands and responses:
 
+        Note on the "Index" command parameter of Remote Incoming, Set Bearer
+        Name, Set Technology, Set URI Schemes List, Set Status Flags,
+        Originate Call and Set Signal Strength: it identifies a bearer
+        instance, not a call. The Register Bearer response does not echo an
+        index back, so the value identifying each registered bearer is fixed
+        by this definition: the first registered TBS bearer uses index 0x00,
+        and the GTBS bearer always uses index 0xFF.
+
+        Hold Call, Remote Hold and Terminate Call instead take a call index,
+        identifying a specific call rather than a bearer.
+
         Opcode 0x00 - Error response
 
         Opcode 0x01 - Read Supported Commands command/response

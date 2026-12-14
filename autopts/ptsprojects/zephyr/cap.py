@@ -114,6 +114,7 @@ def test_cases(ptses):
         TestFunc(btp.core_reg_svc_gmcs),
         TestFunc(btp.core_reg_svc_tbs),
         TestFunc(stack.gmcs_init),
+        TestFunc(stack.tbs_init),
         # Enable CSIP to have access to Start Ordered Access
         # procedure BTP command
         TestFunc(btp.core_reg_svc_csip),
