@@ -96,7 +96,12 @@ def hdl_wid_118(params: WIDParams):
     elif "Technology" in params.description:
         btp.tbs_set_bearer_technology(inst_index, 0x03)
     elif "URI Schemes" in params.description:
-        btp.tbs_set_uri_scheme_list(inst_index, 'tel')
+        if 'GTBS' in params.test_case_name:
+            # The GTBS list also has the schemes of all bearers.
+            # Add a new scheme, so that the list changes.
+            btp.tbs_set_uri_scheme_list(inst_index, 'tel,skype,sip')
+        else:
+            btp.tbs_set_uri_scheme_list(inst_index, 'tel')
     elif "Status Flags" in params.description:
         btp.tbs_set_status_flags(inst_index, 2)
 
