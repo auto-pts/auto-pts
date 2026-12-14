@@ -96,7 +96,8 @@ def hdl_wid_118(params: WIDParams):
     elif "Technology" in params.description:
         btp.tbs_set_bearer_technology(inst_index, 0x03)
     elif "URI Schemes" in params.description:
-        btp.tbs_set_uri_scheme_list(inst_index, 'tel')
+        new_uri_scheme = get_stack().tbs.get_unused_uri_scheme()
+        btp.tbs_set_uri_scheme_list(inst_index, new_uri_scheme)
     elif "Status Flags" in params.description:
         btp.tbs_set_status_flags(inst_index, 2)
 

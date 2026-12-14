@@ -17,6 +17,7 @@
 import logging
 import struct
 
+from autopts.ptsprojects.stack import get_stack
 from autopts.pybtp import defs
 from autopts.pybtp.btp.btp import CONTROLLER_INDEX, btp_hdr_check, pts_addr_get, pts_addr_type_get
 from autopts.pybtp.btp.btp import get_iut_method as get_iut
@@ -75,7 +76,7 @@ def tbs_register_bearer(gtbs, technology, optional_opcodes, provider_name, uci, 
         uri_scheme_list (str)    - Comma-separated list of supported URI schemes.
 
     Returns:
-        None
+        The instance index the other TBS BTP commands must use to address this bearer.
     """
     provider_name_bytes = provider_name.encode('utf-8')
     uci_bytes = uci.encode('utf-8')
@@ -92,6 +93,8 @@ def tbs_register_bearer(gtbs, technology, optional_opcodes, provider_name, uci, 
     iutctl = get_iut()
     iutctl.btp_socket.send(*TBS['register_bearer'], data=data)
     tbs_command_rsp_succ()
+
+    return get_stack().tbs.register_bearer(gtbs, uri_scheme_list)
 
 
 def tbs_command_rsp_succ(timeout=20.0):
@@ -234,6 +237,8 @@ def tbs_set_uri_scheme_list(index, uri):
     iutctl.btp_socket.send(*TBS['set_uri_scheme_list'], data=data)
 
     tbs_command_rsp_succ()
+
+    get_stack().tbs.get_bearer(index).set_uri_scheme_list(uri)
 
 
 def tbs_set_status_flags(index, flags):
