@@ -339,7 +339,7 @@ def hdl_wid_20106(_: WIDParams):
         hdl_wid_20106.count += 1
     btp.ccp_discover_tbs()
     success, status, tbs_count, gtbs = btp.ccp_await_discovered()
-    if status != 0:
+    if not success or status != 0:
         return False
 
     return True
