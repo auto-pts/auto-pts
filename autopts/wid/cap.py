@@ -409,7 +409,7 @@ def hdl_wid_345(params: WIDParams):
     padv_sync = PaSyncRequest.SYNC_NO_PAST
     num_subgroups = 1
     bis_sync = 1
-    result = re.search(r'BIS INDEX: 0x(\d+)', params.description)
+    result = re.search(r'BIS INDEX: 0x([0-9A-Fa-f]+)', params.description)
     if result:
         bis_sync = int(result.group(1), 16)
     # Add Source must carry the Streaming_Audio_Contexts metadata of the Broadcast Source
@@ -546,7 +546,7 @@ def hdl_wid_347(params: WIDParams):
     num_subgroups = 1
     padv_sync = PaSyncRequest.SYNC_NO_PAST
     bis_sync = 1
-    result = re.search(r'BIS INDEX: 0x(\d+)', params.description)
+    result = re.search(r'BIS INDEX: 0x([0-9A-Fa-f]+)', params.description)
     if result:
         bis_sync = int(result.group(1), 16)
     metadata = b''
