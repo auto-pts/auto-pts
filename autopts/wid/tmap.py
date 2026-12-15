@@ -29,6 +29,7 @@ from autopts.pybtp.types import (
     ASCSState,
     AudioDir,
     Context,
+    EventTimeoutError,
     WIDParams,
     create_lc3_ltvs_bytes,
 )
@@ -833,7 +834,10 @@ def hdl_wid_20100(params: WIDParams):
     stack = get_stack()
     btp.gap_connect(addr, addr_type)
     stack.gap.wait_for_connection(timeout=10, addr=addr)
-    sec_lvl = stack.gap.gap_wait_for_sec_lvl_change(min_level=2, addr=addr)
+    try:
+        sec_lvl = stack.gap.gap_wait_for_sec_lvl_change(min_level=2, addr=addr)
+    except EventTimeoutError:
+        sec_lvl = 0
 
     # Workaround for issue described by PTS Request ID 190838
     if sec_lvl < 2:
@@ -895,7 +899,10 @@ def hdl_wid_20107(params: WIDParams):
 
     if "Volume State" in params.description:
         btp.vcp_state_read(addr_type, addr)
-        ev = stack.vcp.wait_vcp_state_ev(addr_type, addr, 10)
+        try:
+            ev = stack.vcp.wait_vcp_state_ev(addr_type, addr, 10)
+        except EventTimeoutError:
+            ev = None
         if ev is not None:
             return True
 

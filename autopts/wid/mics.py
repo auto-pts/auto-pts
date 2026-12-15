@@ -17,7 +17,7 @@ import logging
 
 from autopts.ptsprojects.stack import get_stack
 from autopts.pybtp import btp
-from autopts.pybtp.types import WIDParams
+from autopts.pybtp.types import EventTimeoutError, WIDParams
 
 log = logging.debug
 
@@ -36,7 +36,10 @@ def hdl_wid_1(_: WIDParams):
     """Please make sure IUT has set its Mute state to Disabled (0x02)"""
     stack = get_stack()
     btp.mics_mute_read()
-    ev = stack.mics.wait_mute_state_ev(30, remove=True)
+    try:
+        ev = stack.mics.wait_mute_state_ev(30, remove=True)
+    except EventTimeoutError:
+        ev = None
     if ev and ev[0] == 2:
         # mute == 2
         return True

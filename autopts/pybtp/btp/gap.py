@@ -43,6 +43,7 @@ from autopts.pybtp.types import (
     AdDuration,
     AdType,
     BTPError,
+    EventTimeoutError,
     OwnAddrType,
     SecurityFlags,
     SecurityModeLevel,
@@ -845,7 +846,10 @@ def verify_not_connected(description):
     logging.debug("")
     stack = get_stack()
 
-    gap_wait_for_connection(5)
+    try:
+        gap_wait_for_connection(5)
+    except EventTimeoutError:
+        pass
 
     if stack.gap.is_connected():
         return False

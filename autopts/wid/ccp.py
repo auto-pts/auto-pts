@@ -19,7 +19,7 @@ from enum import IntEnum, IntFlag
 
 from autopts.ptsprojects.stack import get_stack
 from autopts.pybtp import btp, defs
-from autopts.pybtp.types import WIDParams
+from autopts.pybtp.types import EventTimeoutError, WIDParams
 
 log = logging.debug
 
@@ -319,7 +319,10 @@ def hdl_wid_20103(_: WIDParams):
 
     btp.ccp_discover_tbs()
     success, status, tbs_count, gtbs = btp.ccp_await_discovered()
-    ev = stack.ccp.wait_chrc_handles_ev(addr_type, addr, 10, remove=True)
+    try:
+        ev = stack.ccp.wait_chrc_handles_ev(addr_type, addr, 10, remove=True)
+    except EventTimeoutError:
+        ev = None
     if status != 0 and ev is None:
         return False
 
@@ -432,7 +435,10 @@ def hdl_wid_20116(_: WIDParams):
     btp.ccp_discover_tbs()
 
     success, status, tbs_count, gtbs = btp.ccp_await_discovered()
-    ev = stack.ccp.wait_chrc_handles_ev(addr_type, addr, 10, remove=True)
+    try:
+        ev = stack.ccp.wait_chrc_handles_ev(addr_type, addr, 10, remove=True)
+    except EventTimeoutError:
+        ev = None
     if status != 0 and ev is None:
         return False
 
