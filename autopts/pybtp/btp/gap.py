@@ -637,7 +637,15 @@ def gap_wait_for_lost_bond(timeout=30):
     return stack.gap.gap_wait_for_lost_bond(timeout)
 
 
-def gap_wait_for_sec_lvl_change(level=None, timeout=30, min_level=None):
+def gap_wait_for_sec_lvl_change(level: int | None = None, timeout: float = 30, min_level: int | None = None) -> int:
+    """Wait for the security level of the connection to change.
+
+    level -- the exact security level to wait for
+    timeout -- seconds to wait
+    min_level -- the lowest security level to wait for, used instead of level
+
+    Returns the security level.
+    """
     stack = get_stack()
 
     return stack.gap.gap_wait_for_sec_lvl_change(level=level, min_level=min_level,

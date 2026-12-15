@@ -1194,7 +1194,7 @@ def hdl_wid_33(_: WIDParams):
     sending encrypted data to PTS through connectionless channel.
     '''
     btp.gap_pair_v2(bd_addr_type=defs.BTP_BR_ADDRESS_TYPE, level=defs.BTP_GAP_CMD_PAIR_V2_LEVEL_2)
-    btp.gap_wait_for_sec_lvl_change(level=2)
+    btp.gap_wait_for_sec_lvl_change(min_level=2)
     btp.l2cap_cls_send(None, defs.BTP_BR_ADDRESS_TYPE, 0x1001, '00')
     return True
 
