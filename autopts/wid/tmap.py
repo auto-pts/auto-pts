@@ -833,13 +833,10 @@ def hdl_wid_20100(params: WIDParams):
     stack = get_stack()
     btp.gap_connect(addr, addr_type)
     stack.gap.wait_for_connection(timeout=10, addr=addr)
-    sec_lvl = stack.gap.gap_wait_for_sec_lvl_change(min_level=2, addr=addr)
-
     # Workaround for issue described by PTS Request ID 190838
-    if sec_lvl < 2:
+    if not stack.gap.gap_wait_for_sec_lvl_change(min_level=2, addr=addr):
         btp.gap_pair(addr, addr_type)
-        sec_lvl = stack.gap.gap_wait_for_sec_lvl_change(min_level=2, addr=addr)
-        if sec_lvl < 2:
+        if not stack.gap.gap_wait_for_sec_lvl_change(min_level=2, addr=addr):
             return False
 
     # race condition: connect will cause pairing, which might trigger numeric comparison, but
