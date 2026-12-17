@@ -75,6 +75,10 @@ GAP = {
                  CONTROLLER_INDEX, 1),
     "set_nonconn": (defs.BTP_SERVICE_ID_GAP, defs.BTP_GAP_CMD_SET_CONNECTABLE,
                     CONTROLLER_INDEX, 0),
+    "set_scannable": (defs.BTP_SERVICE_ID_GAP, defs.BTP_GAP_CMD_SET_SCANNABLE,
+                      CONTROLLER_INDEX, 1),
+    "set_nonscannable": (defs.BTP_SERVICE_ID_GAP, defs.BTP_GAP_CMD_SET_SCANNABLE,
+                         CONTROLLER_INDEX, 0),
     "set_nondiscov": (defs.BTP_SERVICE_ID_GAP, defs.BTP_GAP_CMD_SET_DISCOVERABLE,
                       CONTROLLER_INDEX, defs.GAP_NON_DISCOVERABLE),
     "set_gendiscov": (defs.BTP_SERVICE_ID_GAP, defs.BTP_GAP_CMD_SET_DISCOVERABLE,
@@ -1004,6 +1008,40 @@ def gap_set_non_connectable():
     iutctl = get_iut()
 
     iutctl.btp_socket.send(*GAP['set_nonconn'])
+
+    tuple_data = gap_command_rsp_succ()
+    __gap_current_settings_update(tuple_data)
+
+
+def gap_set_scannable():
+    logging.debug("")
+
+    stack = get_stack()
+
+    if stack.gap.current_settings_get(
+            gap_settings_btp2txt[defs.GAP_SETTINGS_SCANNABLE]):
+        return
+
+    iutctl = get_iut()
+
+    iutctl.btp_socket.send(*GAP['set_scannable'])
+
+    tuple_data = gap_command_rsp_succ()
+    __gap_current_settings_update(tuple_data)
+
+
+def gap_set_non_scannable():
+    logging.debug("")
+
+    stack = get_stack()
+
+    if not stack.gap.current_settings_get(
+            gap_settings_btp2txt[defs.GAP_SETTINGS_SCANNABLE]):
+        return
+
+    iutctl = get_iut()
+
+    iutctl.btp_socket.send(*GAP['set_nonscannable'])
 
     tuple_data = gap_command_rsp_succ()
     __gap_current_settings_update(tuple_data)
