@@ -287,17 +287,6 @@ def hdl_wid_20103(_: WIDParams):
     return True
 
 
-def hdl_wid_20106(_: WIDParams):
-    """
-    Please write to Client Characteristic Configuration Descriptor of xxxx
-    characteristic to enable notification.Descriptor handle value: 0x00B3
-    """
-
-    # Discover and subscribe at hdl_wid_20100
-
-    return True
-
-
 def hdl_wid_20107(params: WIDParams):
     """
     Please send Read Request to read Set Identity Resolving Key
@@ -321,15 +310,6 @@ def hdl_wid_20107(params: WIDParams):
 
     if ev is None:
         return False
-
-    return True
-
-
-def hdl_wid_20108(_: WIDParams):
-    """
-    Please send notifications for Characteristic 'Set Member Lock' to the PTS.
-    Expected Value: Any value
-    """
 
     return True
 
@@ -427,14 +407,6 @@ def hdl_wid_20116(params: WIDParams):
     if ev is None:
         return False
 
-    return True
-
-
-def hdl_wid_20128(_: WIDParams):
-    """
-    Please remove LTK from IUT before proceeding.
-    """
-    btp.gap_unpair()
     return True
 
 

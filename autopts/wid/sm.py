@@ -36,11 +36,6 @@ def hdl_wid_100(params: WIDParams):
     return True
 
 
-def hdl_wid_101(_: WIDParams):
-    btp.gap_connect()
-    return True
-
-
 SM_ACL_DISCONN_ROUND = 0
 SM_TEST_CASE_NAME = None
 
@@ -115,18 +110,6 @@ def hdl_wid_109(_: WIDParams):
     return True
 
 
-def hdl_wid_110(_: WIDParams):
-    pts_bd_addr = btp.pts_addr_get()
-    pts_bd_addr_type = btp.pts_addr_type_get()
-    btp.gattc_signed_write(pts_bd_addr_type, pts_bd_addr, "0001", "01")
-    return True
-
-
-def hdl_wid_111(_: WIDParams):
-    # TODO: Verify if the MAC and signed counter has been received correctly
-    return True
-
-
 def hdl_wid_115(_: WIDParams):
     stack = get_stack()
 
@@ -134,16 +117,6 @@ def hdl_wid_115(_: WIDParams):
     btp.gap_set_general_discoverable()
     btp.gap_start_advertising(ad=stack.gap.ad, sd=stack.gap.sd)
     return True
-
-
-def hdl_wid_116(_: WIDParams):
-    # TODO: Click Yes if the failure of pairing process due to timeout has
-    # been notified on the IUT.
-    return True
-
-
-def hdl_wid_141(params: WIDParams):
-    return btp.var_store_get_passkey(params.description)
 
 
 def hdl_wid_142(params: WIDParams):
@@ -250,11 +223,6 @@ def hdl_wid_155(_: WIDParams):
     return True
 
 
-def hdl_wid_156(_: WIDParams):
-    stack = get_stack()
-    return not stack.gap.is_connected()
-
-
 def hdl_wid_173(_: WIDParams):
     return btp.gap_wait_for_pairing_fail()
 
@@ -276,62 +244,3 @@ def hdl_wid_175(_: WIDParams):
         return True
 
     return False
-
-
-def hdl_wid_1009(params: WIDParams):
-    return btp.var_store_get_passkey(params.description)
-
-
-def hdl_wid_20001(_: WIDParams):
-    stack = get_stack()
-    btp.gap_set_connectable()
-    btp.gap_start_advertising(ad=stack.gap.ad)
-    return True
-
-
-def hdl_wid_20100(_: WIDParams):
-    btp.gap_connect()
-    return True
-
-
-def hdl_wid_20011(params: WIDParams):
-    return btp.var_store_get_passkey(params.description)
-
-
-def hdl_wid_20115(_: WIDParams):
-    btp.gap_disconnect()
-    return True
-
-
-def hdl_wid_172(_: WIDParams):
-    '''
-    Please initiate a connection over BR/EDR to the PTS, and initiate pairing process.
-    '''
-    btp.gap_connect(bd_addr_type=defs.BTP_BR_ADDRESS_TYPE)
-    btp.gap_wait_for_connection()
-    btp.gap_pair(bd_addr_type=defs.BTP_BR_ADDRESS_TYPE)
-    return True
-
-
-def hdl_wid_20117(_: WIDParams):
-    '''
-    Please start encryption. Use previously distributed key if available.
-    Description: Verify that the Implementation Under Test (IUT) can successfully start and complete encryption.
-    '''
-    return True
-
-
-def hdl_wid_112(_: WIDParams):
-    '''
-    Please start pairing feature exchange over BR/EDR.
-    '''
-    return True
-
-
-def hdl_wid_171(_: WIDParams):
-    '''
-    Please prepare IUT into a connectable mode in BR/EDR.
-    '''
-    btp.gap_set_connectable()
-    btp.gap_set_general_discoverable()
-    return True

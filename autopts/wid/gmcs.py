@@ -64,9 +64,7 @@ def hdl_wid_4(params: WIDParams):
     elif params.test_case_name == 'GMCS/SR/MCP/BV-37-C':
         next_track_id = btp.gmcs_next_track_obj_id_get()
         stack.gmcs.track_obj_id = next_track_id
-        # This is validated in hdl_wid_32
     elif params.test_case_name == 'GMCS/SR/MCP/BV-33-C':
-        # This is validated in hdl_wid_32
         current_track_id = btp.gmcs_current_track_obj_id_get()
         stack.gmcs.current_track_obj_id = current_track_id
         # Initial condition from Test Spec
@@ -151,23 +149,6 @@ def hdl_wid_14(params: WIDParams):
 
     btp.gmcs_control_point_cmd(MediaProxyOp.LAST_GROUP, 0)
     btp.gmcs_control_point_cmd(MediaProxyOp.PREV_GROUP, 0)
-
-    return True
-
-
-def hdl_wid_32(params: WIDParams):
-    """Please confirm that Current Track has been moved to a Valid Track."""
-
-    stack = get_stack()
-
-    current_track_obj_id = btp.gmcs_current_track_obj_id_get()
-
-    if params.test_case_name == 'GMCS/SR/MCP/BV-33-C':
-        if stack.gmcs.current_track_obj_id != current_track_obj_id:
-            return False
-    elif params.test_case_name == 'GMCS/SR/MCP/BV-37-C':
-        if current_track_obj_id != stack.gmcs.track_obj_id:
-            return False
 
     return True
 

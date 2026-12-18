@@ -25,11 +25,6 @@ log = logging.debug
 
 
 # wid handlers section begin
-def hdl_wid_200(_: WIDParams):
-    btp.ascs_release(1)
-    return True
-
-
 def hdl_wid_201(params: WIDParams):
     """
     Please configure the CODEC parameters on ASE ID %d

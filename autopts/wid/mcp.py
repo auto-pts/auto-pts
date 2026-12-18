@@ -334,48 +334,6 @@ def hdl_wid_20109(_: WIDParams):
     return True
 
 
-def hdl_wid_20110(params: WIDParams):
-    """
-    Please send write request to handle 0xXXXX with following value.
-    Any attribute value
-    """
-
-    # This WID appears randomly instead of hdl_wid_20121
-
-    stack = get_stack()
-    addr_type = btp.pts_addr_type_get()
-    addr = btp.pts_addr_get()
-
-    """ PTS is providing handle value instead of expected action so we map it here based on
-    test case name
-    """
-    if 'MCP/CL/CGGIT/CHA/BV-07-C' == params.test_case_name:
-        btp.mcp_track_position_set(100, addr_type, addr)
-        ev = stack.mcp.wait_track_position_ev(addr_type, addr, 10)
-    elif 'MCP/CL/CGGIT/CHA/BV-08-C' == params.test_case_name:
-        btp.mcp_playback_speed_set(64, addr_type, addr)
-        ev = stack.mcp.wait_playback_speed_ev(addr_type, addr, 10)
-    elif 'MCP/CL/CGGIT/CHA/BV-11-C' == params.test_case_name:
-        btp.mcp_current_track_obj_id_set(stack.mcp.object_id, addr_type, addr)
-        ev = stack.mcp.wait_current_track_obj_id_ev(addr_type, addr, 10)
-    elif 'MCP/CL/CGGIT/CHA/BV-12-C' == params.test_case_name:
-        btp.mcp_next_track_obj_id_set(stack.mcp.object_id, addr_type, addr)
-        ev = stack.mcp.wait_next_track_obj_id_ev(addr_type, addr, 10)
-    elif 'MCP/CL/CGGIT/CHA/BV-14-C' == params.test_case_name:
-        btp.mcp_current_group_obj_id_set(stack.mcp.object_id, addr_type, addr)
-        ev = stack.mcp.wait_current_group_obj_id_ev(addr_type, addr, 10)
-    elif 'MCP/CL/CGGIT/CHA/BV-15-C' == params.test_case_name:
-        btp.mcp_playing_order_set(2, addr_type, addr)
-        ev = stack.mcp.wait_playing_order_ev(addr_type, addr, 10)
-    else:
-        ev = None
-
-    if ev is None:
-        return False
-
-    return True
-
-
 def hdl_wid_20116(params: WIDParams):
     """Please send command to the PTS to discover all mandatory characteristics
      of the Microphone Control supported by the IUT. Discover primary service if needed.
@@ -510,20 +468,5 @@ def hdl_wid_20206(params: WIDParams):
 
 def hdl_wid_20144(params: WIDParams):
     """Please click Yes if IUT support Write Command(without response), otherwise click No."""
-
-    return False
-
-
-def hdl_wid_20145(params: WIDParams):
-    """
-    Please click Yes if IUT support Write Request, otherwise click No.
-    """
-
-    return True
-
-
-def hdl_wid_20146(params: WIDParams):
-    """Please click Yes if IUT support Write Long characteristic
-       (Prepare Write and Execute Write), otherwise click No."""
 
     return False

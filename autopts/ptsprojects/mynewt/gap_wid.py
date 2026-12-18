@@ -17,7 +17,6 @@ import logging
 from time import sleep
 
 from autopts.ptsprojects.common_wid import Backend, Service, get_wid_handler
-from autopts.ptsprojects.stack import get_stack
 from autopts.pybtp import btp
 from autopts.pybtp.types import WIDParams
 from autopts.wid.gap import hdl_wid_139_mode1_lvl2, hdl_wid_139_mode1_lvl4
@@ -65,10 +64,3 @@ def hdl_wid_204(_: WIDParams):
     sleep(10)
     btp.gap_stop_discovery()
     return btp.check_discovery_results(addr_type=0x02)
-
-
-def hdl_wid_1002(_: WIDParams):
-    stack = get_stack()
-    passkey = stack.gap.get_passkey()
-    stack.gap.passkey.data = None
-    return passkey

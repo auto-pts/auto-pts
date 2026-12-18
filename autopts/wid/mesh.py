@@ -218,10 +218,6 @@ def hdl_wid_13_persistent_storage(params: WIDParams, comp=0):
     return True
 
 
-def hdl_wid_15(_: WIDParams):
-    return True
-
-
 def hdl_wid_17(_: WIDParams):
     """
     Implements: RECEIVED_NETWORK_DATA
@@ -448,19 +444,6 @@ def hdl_wid_30(params: WIDParams):
     return True
 
 
-def hdl_wid_31(_: WIDParams):
-    """
-    Implements: CONFIRM_TIMER_EXPIRED
-    description: Please confirm that IUT's incomplete timer is expired.
-                 Click OK to proceed. Otherwise, click Cancel.
-    """
-    stack = get_stack()
-
-    if stack.mesh.wait_for_incomp_timer_exp(90):
-        return True
-    return False
-
-
 def hdl_wid_33(_: WIDParams):
     """
     Implements:
@@ -560,18 +543,6 @@ def hdl_wid_37(_: WIDParams):
     stack = get_stack()
 
     return stack.mesh.wait_for_prov_link_close(90)
-
-
-def hdl_wid_38(_: WIDParams):
-    """
-    Implements: ENTER_REPLAY_PROTECTION_SIZE
-    description: Please clear replay protection list. Please enter size of
-                 replay protection in decimal format.
-    """
-    stack = get_stack()
-    btp.mesh_rpl_clear()
-
-    return str(stack.mesh.crpl_size)
 
 
 def hdl_wid_39(params: WIDParams):
@@ -796,16 +767,6 @@ def hdl_wid_83(_: WIDParams):
     return True
 
 
-def hdl_wid_84(_: WIDParams):
-    """
-    description: Please let PB-GATT client write to
-    Client Characteristic Configuration Descriptor of Mesh Proxy Data Out
-    characteristic to enable notification.
-    """
-    # this is done automatically by IUT
-    return True
-
-
 def hdl_wid_85(_: WIDParams):
     return True
 
@@ -888,16 +849,6 @@ def hdl_wid_103(_: WIDParams):
     return True
 
 
-def hdl_wid_104(_: WIDParams):
-    stack = get_stack()
-
-    ret = stack.gap.wait_for_connection(30)
-    if ret:
-        time.sleep(5)
-
-    return ret
-
-
 def hdl_wid_201(_: WIDParams):
     """
     Implements: IUT_GENERATE_SECURE_NETWORK_BEACON
@@ -973,30 +924,6 @@ def hdl_wid_210(_: WIDParams):
     return False
 
 
-def hdl_wid_212(_: WIDParams):
-    """
-    Implements:
-    description: This is Lower Tester 2 which is in the reject list filter and
-                 should not receive any update. Click OK to continue monitoring
-                 for any beacon until timeout.
-    """
-    return True
-
-
-def hdl_wid_216(_: WIDParams):
-    """
-    Implements: IUT_GENERATE_SECURE_NETWORK_BEACON_LESS96
-    description: Please make sure IUT has performed an IV Update procedure less
-                 than 96 hours ago. PTS will verify IUT does not perform
-                 another update. Order IUT to generate non-connectable Secure
-                 Network beacons (Mesh Beacon with Beacon type = 0x01).
-    """
-
-    btp.mesh_iv_update_test_mode(False)
-
-    return True
-
-
 def hdl_wid_217(_: WIDParams):
     """
     Implements: IUT_GENERATE_SECURE_NETWORK_BEACON_MORE96_INDEX_42
@@ -1009,20 +936,6 @@ def hdl_wid_217(_: WIDParams):
 
     if not stack.mesh.is_iv_test_mode_enabled.data:
         btp.mesh_iv_update_test_mode(True)
-    return True
-
-
-def hdl_wid_218(_: WIDParams):
-    """
-    Implements: IUT_GENERATE_SECURE_NETWORK_BEACON_WRONG_INDEX
-    description: Please make sure IUT has been in Normal Operation state for
-                 more than 96 hours. PTS will verify IUT can ignore Secure
-                 Network beacons with an abnormal IV Index value. Order IUT to
-                 generate Secure Network beacons.
-    """
-    stack = get_stack()
-
-    time.sleep(stack.mesh.iv_update_timeout.data)
     return True
 
 
@@ -1133,19 +1046,6 @@ def hdl_wid_227(_: WIDParams):
     return True
 
 
-def hdl_wid_228(_: WIDParams):
-    """
-    description: Please make sure IUT has performed an IV Update procedure less
-                 than 96 hours ago. PTS will verify IUT does not perform
-                 another update. Order IUT to generate non-connectable Secure
-                 Network beacons (Mesh Beacon with Beacon type = 0x01).
-    """
-
-    btp.mesh_iv_update_test_mode(False)
-
-    return True
-
-
 def hdl_wid_229(_: WIDParams):
     """
     description: Please make sure IUT has been in Normal Operation state for
@@ -1199,18 +1099,6 @@ def hdl_wid_232(_: WIDParams):
     return True
 
 
-def hdl_wid_255(_: WIDParams):
-    """
-    Implements:
-    description: Press OK to send a Secure Network Beacon with the Key Refresh
-                 Flag (Flags bit 0) set to 0, the IV Update Flag (Flags bit 1)
-                 set to 0, the Network ID set to the current Network ID, the
-                 IV Index set to the current IV Index, and the Authentication
-                 Value calculated with the new NetKey
-    """
-    return True
-
-
 def hdl_wid_234(_: WIDParams):
     """
     Implements:
@@ -1252,59 +1140,12 @@ def hdl_wid_262(_: WIDParams):
     return True
 
 
-def hdl_wid_267(_: WIDParams):
-    """
-    Implements:
-    description: Please click OK after friendship is established between Low
-                 Power Node (Lower Tester 1) and Friend Node (IUT).
-    """
-    return True
-
-
 def hdl_wid_268(_: WIDParams):
     """
     Implements: KEY_REFRESH_READY
     description: Press OK when IUT is ready for Key Refresh Procedure
     """
     return True
-
-
-def hdl_wid_269(_: WIDParams):
-    """
-    Implements:
-    description: This is Lower Tester 2 which will not receive any update.
-                 Please wait until IUT finishes the Key Refresh procedure with Lower Tester 1,
-                 and then click OK for Lower Tester 2 to send a Mesh message.
-    """
-    return True
-
-
-def hdl_wid_270(_: WIDParams):
-    """
-    Implements:
-    description: Please confirm that IUT ignores the sent Mesh message
-    """
-    stack = get_stack()
-    return stack.mesh.net_recv_ev_data.data is None
-
-
-def hdl_wid_271(_: WIDParams):
-    """
-    Implements:
-    description: Please confirm that Lower Tester 2 did not receive any secure beacons
-    """
-    return True
-
-
-def hdl_wid_272(_: WIDParams):
-    """
-    Implements:
-    description: Please send a Mesh message from Lower Tester 2 to IUT.
-                 Confirm that IUT ignores the message from Lower Tester 2
-    """
-    stack = get_stack()
-    stack.mesh.net_recv_ev_store.data = True
-    return stack.mesh.net_recv_ev_data.data is None
 
 
 def hdl_wid_273(_: WIDParams):
@@ -1322,18 +1163,6 @@ def hdl_wid_274(_: WIDParams):
                  See Output Log for details
     """
     return True
-
-
-def hdl_wid_275(_: WIDParams):
-    """
-    Implements:
-    description: Please send Config Key Refresh Phase Get.
-    """
-    stack = get_stack()
-
-    btp.mesh_cfg_krp_get(stack.mesh.net_idx, stack.mesh.address_lt1, stack.mesh.net_key_index)
-
-    return stack.mesh.status == 0x00 and stack.mesh.data == 0x00
 
 
 def hdl_wid_276(_: WIDParams):
@@ -1374,38 +1203,6 @@ def hdl_wid_277(_: WIDParams):
     return stack.mesh.status == 0x00
 
 
-def hdl_wid_278(_: WIDParams):
-    """
-    Implements:
-    description: Waiting for Secure Network Beacon with Key Refresh On and Iv Update Off.
-    """
-    stack = get_stack()
-    phase = 0x02
-    net_key_index = 0x0000
-    net_idx = 0x0000
-
-    btp.mesh_cfg_krp_set(stack.mesh.net_idx, stack.mesh.address_lt1, stack.mesh.net_key_index, phase)
-    btp.mesh_cfg_krp_set(net_idx, stack.mesh.address_iut, net_key_index, phase)
-
-    return True
-
-
-def hdl_wid_279(_: WIDParams):
-    """
-    Implements:
-    description: Waiting for Secure Network Beacon with Key Refresh Off and Iv Update Off.
-    """
-    stack = get_stack()
-    phase = 0x03
-    net_key_index = 0x0000
-    net_idx = 0x0000
-
-    btp.mesh_cfg_krp_set(stack.mesh.net_idx, stack.mesh.address_lt1, stack.mesh.net_key_index, phase)
-    btp.mesh_cfg_krp_set(net_idx, stack.mesh.address_iut, net_key_index, phase)
-
-    return True
-
-
 def hdl_wid_280(_: WIDParams):
     """
     Implements:
@@ -1422,32 +1219,6 @@ def hdl_wid_281(_: WIDParams):
     return True
 
 
-def hdl_wid_282(_: WIDParams):
-    """
-    Implements:
-    description: Please order Lower Tester 1 to initiate friend poll.
-                 Waiting 15 seconds to initiate phase 3.
-    """
-    return True
-
-
-def hdl_wid_283(_: WIDParams):
-    """
-    Implements:
-    description: Waiting LPN's response from NetKey Update Message.
-                 Please order Lower Tester 1 to initiate friend poll.
-    """
-    return True
-
-
-def hdl_wid_284(_: WIDParams):
-    """
-    Implements:
-    description: Waiting 5 seconds to initiate phase 1 to Low Power Node.
-    """
-    return True
-
-
 def hdl_wid_285(_: WIDParams):
     """
     Implements: KEY_REFRESH_READY_SKIP_PAHSE_2
@@ -1455,52 +1226,6 @@ def hdl_wid_285(_: WIDParams):
                  skipping phase 2
     """
     return True
-
-
-def hdl_wid_286(params: WIDParams):
-    """
-    Implements:
-    description: Waiting for Config Key Refresh Phase Set message with Phase Set to 0x02.
-    """
-    stack = get_stack()
-    pattern = re.compile(
-        r'(Phase)\sSet\sto\s+([0][xX][0-9a-fA-F]+)')
-    params = pattern.findall(params.description)
-    if not params:
-        logging.error("%s parsing error", hdl_wid_286.__name__)
-        return
-    params = dict(params)
-
-    phase = int(params.get('Phase'), 16)
-    net_key_index = 0x0000
-
-    btp.mesh_cfg_krp_set(stack.mesh.net_idx, stack.mesh.address_lt1, net_key_index, phase)
-    btp.mesh_cfg_krp_set(stack.mesh.net_idx, stack.mesh.address_iut, net_key_index, phase)
-
-    return stack.mesh.status == 0x00
-
-
-def hdl_wid_287(params: WIDParams):
-    """
-    Implements:
-    description: Waiting for Config Key Refresh Phase Set message with Phase Set to 0x03.
-    """
-    stack = get_stack()
-    pattern = re.compile(
-        r'(Phase)\sSet\sto\s+([0][xX][0-9a-fA-F]+)')
-    params = pattern.findall(params.description)
-    if not params:
-        logging.error("%s parsing error", hdl_wid_286.__name__)
-        return
-    params = dict(params)
-
-    phase = int(params.get('Phase'), 16)
-    net_key_index = 0x0000
-
-    btp.mesh_cfg_krp_set(stack.mesh.net_idx, stack.mesh.address_lt1, net_key_index, phase)
-    btp.mesh_cfg_krp_set(stack.mesh.net_idx, stack.mesh.address_iut, net_key_index, phase)
-
-    return stack.mesh.status == 0x00
 
 
 def hdl_wid_288(_: WIDParams):
@@ -1538,15 +1263,6 @@ def hdl_wid_289(_: WIDParams):
     return True
 
 
-def hdl_wid_302(_: WIDParams):
-    """
-    Implements:
-    description: Please click OK to send Friend Poll to receive the messages
-                 Lower Tester 2 sent.
-    """
-    return True
-
-
 def hdl_wid_303(_: WIDParams):
     """
     Implements:
@@ -1561,25 +1277,6 @@ def hdl_wid_304(_: WIDParams):
     """
     Implements:
     description: Please click OK to send Friend Poll message.
-    """
-    return True
-
-
-def hdl_wid_305(_: WIDParams):
-    """
-    Implements:
-    description: Please click OK to send Friend Poll after Lower Tester 2
-                 sends Secure Network Beacons with a different Key Refresh
-                 flag.
-    """
-    return True
-
-
-def hdl_wid_306(_: WIDParams):
-    """
-    Implements:
-    description: Waiting for Lower Tester 1 to establish Friendship with IUT
-                 so Lower Tester 2 will know the Friend Cache size.
     """
     return True
 
@@ -1605,27 +1302,7 @@ def hdl_wid_310(_: WIDParams):
     return True
 
 
-def hdl_wid_311(_: WIDParams):
-    """
-    Implements:
-    description: Press OK to send a Secure Network Beacon with the Key Refresh
-                 Flag (Flags bit 0) set to 0, the IV Update Flag (Flags bit 1)
-                 set to 1.
-    """
-    return True
-
-
 def hdl_wid_312(_: WIDParams):
-    """
-    Implements:
-    description:
-    """
-
-    btp.mesh_lpn_poll()
-    return True
-
-
-def hdl_wid_313(_: WIDParams):
     """
     Implements:
     description:
@@ -1651,15 +1328,6 @@ def hdl_wid_315(_: WIDParams):
     description:
     """
     btp.mesh_lpn(True)
-    return True
-
-
-def hdl_wid_317(_: WIDParams):
-    """
-    Implements:
-    description: Please click OK to send a message with TTL field set to
-                 value = 3.
-    """
     return True
 
 
@@ -1699,134 +1367,11 @@ def hdl_wid_326(_: WIDParams):
     return True
 
 
-def hdl_wid_327(_: WIDParams):
-    """
-    Implements:
-    description: Click OK button after friendship is established between
-                 Lower Tester 1 and IUT
-    """
-    return True
-
-
 def hdl_wid_329(_: WIDParams):
     """
     Implements:
     description: Click OK to send Friend Timeout Get Message after Lower
                  Tester 1 and IUT established friendship.
-    """
-    return True
-
-
-def hdl_wid_330(_: WIDParams):
-    """
-    Implements:
-    description: Click OK to send Friend Clear Message.
-    """
-    return True
-
-
-def hdl_wid_332(_: WIDParams):
-    """
-    Implements:
-    description: Please send Heartbeat Publication Set message from Lower
-                 Tester 2 to IUT, and then send Friend Poll from IUT to Lower Tester 1.
-    """
-    stack = get_stack()
-    return stack.mesh.wait_for_lpn_established(timeout=60)
-
-
-def hdl_wid_333(_: WIDParams):
-    """
-    Implements:
-    description: Lower Tester 1 will now stop responding to Friend Poll from IUT.
-                 Please click OK when friendship is terminated.
-    """
-    stack = get_stack()
-    return stack.mesh.wait_for_lpn_terminated(timeout=60)
-
-
-def hdl_wid_335(_: WIDParams):
-    """
-    Implements:
-    description: Please click OK to send Friend Poll message after Lower
-                 Tester 2 sends out Friend Clear message.
-    """
-    return True
-
-
-def hdl_wid_336(_: WIDParams):
-    """
-    Implements:
-    description: If Lower Tester 1 and IUT are not previously provisioned,
-                 please use a second instance of PTS to perform provisioning
-                 first by executing MESH/NODE/FRND/TWO_NODES_PROVISIONER test
-                 case.
-    """
-    return True
-
-
-def hdl_wid_337(_: WIDParams):
-    """
-    Implements:
-    description: Please start Lower Tester 2 first before establishing
-                 friendship between Lower Tester 1 and IUT.
-    """
-    return True
-
-
-def hdl_wid_339(_: WIDParams):
-    """
-    Implements:
-    description: Friendship is established successfully.
-    """
-    return True
-
-
-def hdl_wid_340(params: WIDParams):
-    """
-    Implements:
-    description: Lower Tester 1 is a Low Power Node, and IUT is Friend Node.
-                 If Lower Tester 1 and IUT are not previously provisioned,
-                 please use a second instance of PTS to perform provisioning
-                 first by executing MESH/NODE/FRND/TWO_NODES_PROVISIONER test
-                 case.
-    """
-    return hdl_wid_336(params)
-
-
-def hdl_wid_341(_: WIDParams):
-    """
-    Implements:
-    description: Please click OK to send Friend Poll message after Lower
-                 Tester 2 sends Mesh message(s) and config friend set message.
-    """
-    return True
-
-
-def hdl_wid_342(_: WIDParams):
-    """
-    Implements:
-    description: Please wait for IUT and Lower Tester 1 to establish
-                 friendship. Click OK to send Mesh messages to IUT
-                 (Friend Node).
-    """
-    return True
-
-
-def hdl_wid_344(_: WIDParams):
-    """
-    Implements:
-    description: Please click OK to send Mesh packet(s) after Lower Tester 1
-                 adds subscription address to IUT.
-    """
-    return True
-
-
-def hdl_wid_345(_: WIDParams):
-    """
-    Implements:
-    description: Please click OK to send Friend Poll message after IUT receives
-                 beacon from Lower Tester 1
     """
     return True
 
@@ -1865,24 +1410,11 @@ def hdl_wid_347(_: WIDParams):
     return True
 
 
-def hdl_wid_348(_: WIDParams):
-    """
-    Implements:
-    description: Please click OK to send Friend Poll message after IUT caches
-                 netkey update message.
-    """
-    return True
-
-
 def hdl_wid_353(_: WIDParams):
     return True
 
 
 def hdl_wid_354(_: WIDParams):
-    return True
-
-
-def hdl_wid_355(_: WIDParams):
     return True
 
 
@@ -1894,19 +1426,7 @@ def hdl_wid_357(_: WIDParams):
     return True
 
 
-def hdl_wid_358(_: WIDParams):
-    return True
-
-
 def hdl_wid_361(_: WIDParams):
-    return True
-
-
-def hdl_wid_362(_: WIDParams):
-    return True
-
-
-def hdl_wid_364(_: WIDParams):
     return True
 
 
@@ -1998,50 +1518,6 @@ def hdl_wid_500(params: WIDParams):
     return True
 
 
-def hdl_wid_501(_: WIDParams):
-    """
-    Implements:
-    description: Send Config Beacon Get.
-    """
-    stack = get_stack()
-
-    if not stack.mesh.iut_is_provisioner:
-        return True
-
-    btp.mesh_cfg_beacon_get(stack.mesh.net_idx, stack.mesh.address_lt1)
-
-    return True
-
-
-def hdl_wid_502(params: WIDParams):
-    """
-    Implements:
-    description: Please send Config Beacon Set with 0.
-    """
-    stack = get_stack()
-
-    if not stack.mesh.iut_is_provisioner:
-        return True
-
-    pattern = re.compile(r'with\s+([0-9a-fA-F]+)')
-    val = pattern.findall(params.description)
-    if not val:
-        logging.error("%s parsing error", hdl_wid_502.__name__)
-        return False
-
-    btp.mesh_cfg_beacon_set(stack.mesh.net_idx, stack.mesh.address_lt1, int(val[0], 16))
-
-    return stack.mesh.status == int(val[0], 16)
-
-
-def hdl_wid_503(params: WIDParams):
-    """
-    Implements:
-    description: Please send Config Beacon Set with 1.
-    """
-    return hdl_wid_502(params)
-
-
 def hdl_wid_504(_: WIDParams):
     """
     Implements:
@@ -2082,36 +1558,6 @@ def hdl_wid_506(_: WIDParams):
     return stack.mesh.status == 0x00
 
 
-def hdl_wid_507(_: WIDParams):
-    """
-    Implements:
-    description: Please send Config Friend Get.
-    """
-    stack = get_stack()
-
-    if not stack.mesh.iut_is_provisioner:
-        return True
-
-    btp.mesh_cfg_friend_get(stack.mesh.net_idx, stack.mesh.address_lt1)
-    return True
-
-
-def hdl_wid_508(_: WIDParams):
-    """
-    Implements:
-    description: Please send Config Friend Set.
-    """
-    stack = get_stack()
-
-    if not stack.mesh.iut_is_provisioner:
-        return True
-
-    val = 0x00
-
-    btp.mesh_cfg_friend_set(stack.mesh.net_idx, stack.mesh.address_lt1, val)
-    return stack.mesh.status == 0x00
-
-
 def hdl_wid_509(params: WIDParams):
     """
     Implements:
@@ -2126,51 +1572,6 @@ def hdl_wid_509(params: WIDParams):
         return False
 
     return stack.mesh.status == int(val[0], 16)
-
-
-def hdl_wid_510(params: WIDParams):
-    """
-    Implements:
-    description: Heartbeat Publication Set
-    """
-
-    stack = get_stack()
-
-    if not stack.mesh.iut_is_provisioner:
-        return True
-
-    pattern = re.compile(r'(Destination|CountLog|PeriodLog|TTL|Features)\sfield set to\s+([0][xX][0-9a-fA-F]+)')
-    params = pattern.findall(params.description)
-    if not params:
-        logging.error("%s parsing error", hdl_wid_510.__name__)
-        return False
-    params = dict(params)
-
-    destination = int(params.get('Destination'), 16)
-    count_log = int(params.get('CountLog'), 16)
-    period_log = int(params.get('PeriodLog'), 16)
-    ttl = int(params.get('TTL'), 16)
-    features = int(params.get('Features'), 16)
-
-    btp.mesh_cfg_heartbeat_pub_set(stack.mesh.net_idx, stack.mesh.address_lt1, stack.mesh.net_key_index, destination,
-                                   count_log, period_log, ttl, features)
-
-    return stack.mesh.status == 0x00
-
-
-def hdl_wid_511(_: WIDParams):
-    """
-    Implements:
-    description: Heartbeat Publication Get
-    """
-    stack = get_stack()
-
-    if not stack.mesh.iut_is_provisioner:
-        return True
-
-    btp.mesh_cfg_heartbeat_pub_get(stack.mesh.net_idx, stack.mesh.address_lt1)
-
-    return stack.mesh.status == 0x00
 
 
 def hdl_wid_514(params: WIDParams):
@@ -2494,32 +1895,6 @@ def hdl_wid_515(params: WIDParams):
         return [net_key_index, app_key_idx, app_key_up] == stack.mesh.model_data
 
 
-def parse_command_parameters(desc):
-    field_dict = {}
-    txt = desc.splitlines()[1:]
-    for line in txt:
-        line = line.strip()
-        fields = line.split(': ', 1)
-        if len(fields) < 2:
-            continue
-        field_name = fields[0]
-        m = re.search(r"\[([\-A-Fa-f0-9x() ]+)]", fields[1])
-        if not m:
-            field_dict[field_name] = None
-            continue
-        value = m.group(1)
-
-        m = re.search(r"\(([A-Fa-f0-9x]+)\)", value)
-        if not m:
-            field_dict[field_name] = int(value, 16)
-            continue
-
-        hex_value = m.group(1)
-        field_dict[field_name] = int(hex_value, 16)
-
-    return field_dict
-
-
 def confirm_cfg_model_subscription_add(params):
     model_id = params['Model Identifier']
     el_address = params['ElementAddress']
@@ -2627,25 +2002,6 @@ def parse_send(params):
     return cmds[opcode](params)
 
 
-def hdl_wid_516(params: WIDParams):
-    """
-    Implements:
-    description:
-    """
-    command_params = parse_command_parameters(params.description)
-    log("%r", command_params)
-
-    return parse_send(command_params)
-
-
-def hdl_wid_517(_: WIDParams):
-    """
-    Implements:
-    description: Please confirm the received messages are correct.
-    """
-    return True
-
-
 def hdl_wid_518(params: WIDParams):
     """
     Implements:
@@ -2732,115 +2088,7 @@ def hdl_wid_529(_: WIDParams):
     return True
 
 
-def hdl_wid_522(params: WIDParams):
-    """
-    Implements:
-    description:Please send a Composition Data Get Request for page 0xff or the highest supported page number
-    """
-    stack = get_stack()
-
-    if not stack.mesh.iut_is_provisioner:
-        return True
-
-    pattern = re.compile(r'page\s+([0][xX][0-9a-fA-F]+)')
-    val = pattern.findall(params.description)
-    if not val:
-        logging.error("%s parsing error", hdl_wid_522.__name__)
-        return False
-    page = int(val[0], 16)
-
-    btp.mesh_composition_data_get(stack.mesh.net_idx, stack.mesh.address_lt1, page)
-
-    return True
-
-
 def hdl_wid_526(params: WIDParams):
-    return True
-
-
-def hdl_wid_550(params: WIDParams):
-    """
-    Implements:
-    description: Please send Heartbeat Subscription Set message to the Lower Tester
-    """
-    stack = get_stack()
-
-    if not stack.mesh.iut_is_provisioner:
-        return True
-
-    pattern = re.compile(r'(Source|Destination)=+([0][xX][0-9a-fA-F]+)')
-    command_params = pattern.findall(params.description)
-    if not command_params:
-        logging.error("%s parsing error", hdl_wid_550.__name__)
-        return False
-    command_params = dict(command_params)
-
-    source = int(command_params.get('Source'), 16)
-    destination = int(command_params.get('Destination'), 16)
-
-    pattern = re.compile(r'(PeriodLog)\sset to\s+([0][xX][0-9a-fA-F]+)')
-    command_params = pattern.findall(params.description)
-    if not command_params:
-        logging.error("%s parsing error", hdl_wid_550.__name__)
-        return False
-    command_params = dict(command_params)
-
-    period_log = int(command_params.get('PeriodLog'), 16)
-
-    btp.mesh_cfg_heartbeat_sub_set(stack.mesh.net_idx, stack.mesh.address_lt1, source, destination, period_log)
-
-    return stack.mesh.status == 0x00
-
-
-def hdl_wid_551(_: WIDParams):
-    """
-    Implements:
-    description: Please send Heartbeat Subscription Get to the Lower Tester - PTS.
-    """
-    stack = get_stack()
-
-    if not stack.mesh.iut_is_provisioner:
-        return True
-
-    btp.mesh_cfg_heartbeat_sub_get(stack.mesh.net_idx, stack.mesh.address_lt1)
-
-    return stack.mesh.status == 0x00
-
-
-def hdl_wid_552(_: WIDParams):
-    """
-    Implements:
-    description: This test requires two instances of PTS running. This is Lower
-                 Tester 1. Please start another PTS instance and run
-                 TESTCASE_LT2 test case. Prepare the IUT for provisioning by
-                 Lower Tester 2. Click OK when Lower Tester 1 is ready.
-                 Lower Tester 2 will provision, establish friendship and add
-                 subscription list to the IUT.
-    """
-    return True
-
-
-def hdl_wid_555(params: WIDParams):
-    """
-    Implements:
-    description: Please send Heartbeat Subscription Set message to the Lower Tester
-    """
-    return hdl_wid_550(params)
-
-
-def hdl_wid_556(params: WIDParams):
-    """
-    Implements:
-    description:  Please send Heartbeat Subscription Set message to the Lower Tester
-    """
-    return hdl_wid_550(params)
-
-
-def hdl_wid_557(_: WIDParams):
-    """
-    Implements:
-    description: Please send Heartbeat message to Low Power Node address
-    """
     return True
 
 
@@ -2869,28 +2117,6 @@ def hdl_wid_562(_: WIDParams):
                  Verifying no heartbeat is triggered by the termination...
     """
     return True
-
-
-def hdl_wid_563(_: WIDParams):
-    """
-    Implements:
-    description: Please wait until Friendship is established between Lower Tester
-                 1 and IUT. Click OK to send Heartbeat Subscription Set message
-                 to IUT (Low Power Node).
-    """
-    stack = get_stack()
-    return stack.mesh.wait_for_lpn_established(timeout=60)
-
-
-def hdl_wid_564(_: WIDParams):
-    """
-    Implements:
-    description: Please wait until Friendship is reestablished between Lower Tester
-                 1 and IUT. Click OK to send Heartbeat Subscription Set message
-                 to IUT (Low Power Node).
-    """
-    stack = get_stack()
-    return stack.mesh.wait_for_lpn_established(timeout=60)
 
 
 def hdl_wid_600(_: WIDParams):
@@ -2950,29 +2176,6 @@ def hdl_wid_603(params: WIDParams):
     # Fail if test ID does not match or IUT has faults
     if int(stack.mesh.health_test_id.data) != int(found.get('ID')) or \
             stack.mesh.health_registered_faults.data:
-        return False
-    return True
-
-
-def hdl_wid_604(params: WIDParams):
-    """
-    Implements: CONFIRM_HEALTH_FAULT_STATUS_STATUS_2
-    description: Please confirm the test ID %x and the registered fault array
-                 %s.
-    """
-    stack = get_stack()
-
-    # Pattern looking for fault array and test ID
-    pattern = re.compile(r"(array|ID)\s+([0-9a-fA-F]+)", re.IGNORECASE)
-    found = pattern.findall(params.description)
-    if not found:
-        logging.error("%s Parsing error!", hdl_wid_604.__name__)
-        return False
-
-    found = dict(found)
-
-    if int(stack.mesh.health_test_id.data) != int(found.get('ID')) or \
-            stack.mesh.health_registered_faults.data != found.get('array'):
         return False
     return True
 
@@ -3084,25 +2287,6 @@ def hdl_wid_606(_: WIDParams):
     stack = get_stack()
 
     return stack.mesh.model_data == 1
-
-
-def hdl_wid_625(_: WIDParams):
-    """
-    Implements: NETKEY_REDUCE_RESOURCES
-    description: Reduce resources to only allow one NetKey Index. Press OK when
-                 done.
-    """
-
-    logging.debug("CONFIG_BT_MESH_SUBNET_COUNT=1")
-    return True
-
-
-def hdl_wid_626(_: WIDParams):
-    """
-    Implements:
-    description:
-    """
-    return True
 
 
 def hdl_wid_650(params: WIDParams):
@@ -3299,148 +2483,6 @@ def hdl_wid_674(_: WIDParams):
     return False
 
 
-def hdl_wid_701(_: WIDParams):
-    """
-    Implements:
-    Please send Remote Provisioning Scan Get.
-    """
-    stack = get_stack()
-
-    btp.mesh_rpr_scan_get(stack.mesh.address_lt1)
-    return True
-
-
-def hdl_wid_700(_: WIDParams):
-    """
-    Implements:
-    Please send Remote Provisioning Scan Capabilities Get.
-    """
-    stack = get_stack()
-
-    btp.mesh_rpr_scan_caps_get(stack.mesh.address_lt1)
-    return True
-
-
-def hdl_wid_702(_: WIDParams):
-    """
-    Implements:
-    Please send Remote Provisioning Scan Start.
-    """
-    stack = get_stack()
-
-    time.sleep(1)
-    btp.mesh_rpr_scan_start(stack.mesh.address_lt1, 5, stack.mesh.dev_uuid)
-    return True
-
-
-def hdl_wid_703(_: WIDParams):
-    """
-    Implements:
-    Please send Remote Provisioning Scan Start.
-    """
-    stack = get_stack()
-
-    btp.mesh_rpr_scan_stop(stack.mesh.address_lt1)
-    return True
-
-
-def hdl_wid_704(_: WIDParams):
-    """
-    Implements:
-    Please send Remote Provisioning Scan Start.
-    """
-    stack = get_stack()
-
-    btp.mesh_rpr_ext_scan_start(stack.mesh.address_lt1, 5, stack.mesh.dev_uuid, 1, '08')
-    return True
-
-
-def hdl_wid_705(_: WIDParams):
-    """
-    Implements:
-    Please send Remote Provisioning Link Get.
-    """
-    stack = get_stack()
-
-    time.sleep(5)
-
-    btp.mesh_rpr_link_get(stack.mesh.address_lt1)
-    return True
-
-
-def hdl_wid_706(_: WIDParams):
-    """
-    Implements:
-    Please send Remote Provisioning Link Open with UUID.
-    """
-    stack = get_stack()
-
-    btp.mesh_rpr_prov_remote(stack.mesh.address_lt1, stack.mesh.dev_uuid, 0, 0)
-    return True
-
-
-def hdl_wid_707(_: WIDParams):
-    """
-    Implements:
-    Please send Remote Provisioning Link Close.
-    """
-    stack = get_stack()
-
-    btp.mesh_rpr_link_close(stack.mesh.address_lt1)
-    return True
-
-
-def hdl_wid_708(_: WIDParams):
-    """
-    Implements:
-    Please send Remote Provisioning PDU Send.
-    """
-    stack = get_stack()
-
-    link_stat, bearer = stack.mesh.last_seen_prov_link_state.data
-
-    if link_stat == 'open' and bearer == 4:
-        return True
-
-    return False
-
-
-def hdl_wid_709(_: WIDParams):
-    """
-    Implements:
-    Please send Remote Provisioning Link Open with DKRI set to Device Key Refresh.
-    """
-
-    stack = get_stack()
-
-    btp.mesh_rpr_reprov_remote(stack.mesh.address_lt1, stack.mesh.address_lt1, False)
-    return True
-
-
-def hdl_wid_710(_: WIDParams):
-    """
-    Implements:
-    Please send Remote Provisioning Link Open with DKRI set to Node Address Refresh.
-    """
-
-    stack = get_stack()
-
-    btp.mesh_rpr_reprov_remote(stack.mesh.address_lt1, 0x0300, False)
-    return True
-
-
-def hdl_wid_711(_: WIDParams):
-    """
-    Implemets:
-    Please send Remote Provisioning Link Open with DKRI set to Node Composition Refresh.
-    """
-
-    stack = get_stack()
-
-    btp.mesh_rpr_reprov_remote(stack.mesh.address_lt1, stack.mesh.address_lt1, True)
-    return True
-
-
 def hdl_wid_712(desc):
     """
     Implements:
@@ -3503,365 +2545,12 @@ def hdl_wid_882(params: WIDParams):
     return True
 
 
-def hdl_wid_884(params: WIDParams):
-    """
-    Implements:
-    description: Please send PRIVATE_BEACON_GET:
-
-    MeshApplicationData::Network Header
-    Network Header:
-        NID: <WildCard: Exists>
-        IVI: <WildCard: Exists>
-        TTL: <WildCard: Exists>
-        CTL: <WildCard: Exists>
-        SEQ: <WildCard: Exists>
-        SRC: [0x0002]
-        DST: [0x0001]
-        TransportPDU: <WildCard: Exists>
-    MeshApplicationData::Application Data
-    Private Beacons Server:
-        Op Code: [0xB711] PRIVATE_BEACON_GET
-    """
-    _, dst = find_src_dst(params.description)
-
-    btp.mesh_priv_beacon_get(dst)
-    return True
-
-
-def hdl_wid_885(params: WIDParams):
-    """
-    Implements:
-    description: Please send PRIVATE_BEACON_SET:
-
-    MeshApplicationData::Network Header
-    Network Header:
-        NID: <WildCard: Exists>
-        IVI: <WildCard: Exists>
-        TTL: <WildCard: Exists>
-        CTL: <WildCard: Exists>
-        SEQ: <WildCard: Exists>
-        SRC: [0x0003]
-        DST: [0x0001]
-        TransportPDU: <WildCard: Exists>
-    MeshApplicationData::Application Data
-    Private Beacons Server:
-        Op Code: [0xB712] PRIVATE_BEACON_SET
-        Private_Beacon: [0 (0x00)] Disable
-    Random_Update_Interval_Steps_Reference:
-        Random_Update_Interval_Steps: [3 (0x03)]
-    """
-    _, dst = find_src_dst(params.description)
-
-    pattern = re.compile(r"\((0x[0-9a-fA-F]+)\)")
-    vals = pattern.findall(params.description)
-
-    enable = int(vals[0], 16)
-    if "Random_Update_Interval_Steps" in params.description:
-        rand_interval = int(vals[1], 16)
-    else:
-        rand_interval = 0
-
-    btp.mesh_priv_beacon_set(dst, enable, rand_interval)
-    return True
-
-
-def hdl_wid_886(params: WIDParams):
-    """
-    Implements:
-    description: Please send PRIVATE_GATT_PROXY_GET:
-
-    MeshApplicationData::Network Header
-    Network Header:
-        NID: <WildCard: Exists>
-        IVI: <WildCard: Exists>
-        TTL: <WildCard: Exists>
-        CTL: <WildCard: Exists>
-        SEQ: <WildCard: Exists>
-        SRC: [0x0003]
-        DST: [0x0001]
-        TransportPDU: <WildCard: Exists>
-    MeshApplicationData::Application Data
-    Private Beacons Server:
-        Op Code: [0xB714] PRIVATE_GATT_PROXY_GET
-    """
-    _, dst = find_src_dst(params.description)
-
-    btp.mesh_priv_gatt_proxy_get(dst)
-    return True
-
-
-def hdl_wid_887(params: WIDParams):
-    """
-    Implements:
-    description: Please send PRIVATE_GATT_PROXY_SET:
-
-    MeshApplicationData::Network Header
-    Network Header:
-        NID: <WildCard: Exists>
-        IVI: <WildCard: Exists>
-        TTL: <WildCard: Exists>
-        CTL: <WildCard: Exists>
-        SEQ: <WildCard: Exists>
-        SRC: [0x0003]
-        DST: [0x0001]
-        TransportPDU: <WildCard: Exists>
-    MeshApplicationData::Application Data
-    Private Beacons Server:
-        Op Code: [0xB715] PRIVATE_GATT_PROXY_SET
-        Private_GATT_Proxy: <WildCard: Exists>
-    """
-    _, dst = find_src_dst(params.description)
-
-    btp.mesh_priv_gatt_proxy_set(dst, 0x00)
-    return True
-
-
-def hdl_wid_888(params: WIDParams):
-    """
-    Implements:
-    description: Please send PRIVATE_NODE_IDENTITY_GET:
-
-    MeshApplicationData::Network Header
-    Network Header:
-        NID: <WildCard: Exists>
-        IVI: <WildCard: Exists>
-        TTL: <WildCard: Exists>
-        CTL: <WildCard: Exists>
-        SEQ: <WildCard: Exists>
-        SRC: [0x0003]
-        DST: [0x0001]
-        TransportPDU: <WildCard: Exists>
-    MeshApplicationData::Application Data
-    Private Beacons Server:
-        Op Code: [0xB718] PRIVATE_NODE_IDENTITY_GET
-        NetKeyIndex: [0 (0x0000)]
-    """
-    _, dst = find_src_dst(params.description)
-
-    pattern = re.compile(r"\((0x[0-9a-fA-F]+)\)")
-    netkey_idx = int(pattern.findall(params.description)[0], 16)
-
-    btp.mesh_priv_node_id_get(dst, netkey_idx)
-    return True
-
-
-def hdl_wid_889(params: WIDParams):
-    """
-    Implements:
-    description: Please send PRIVATE_NODE_IDENTITY_SET:
-
-    MeshApplicationData::Network Header
-    Network Header:
-        NID: <WildCard: Exists>
-        IVI: <WildCard: Exists>
-        TTL: <WildCard: Exists>
-        CTL: <WildCard: Exists>
-        SEQ: <WildCard: Exists>
-        SRC: [0x0002]
-        DST: [0x0001]
-        TransportPDU: <WildCard: Exists>
-    MeshApplicationData::Application Data
-    Private Beacons Server:
-        Op Code: [0xB719] PRIVATE_NODE_IDENTITY_SET
-        NetKeyIndex: [0 (0x0000)]
-        Private_Identity: [0 (0x00)] Disable
-    """
-    _, dst = find_src_dst(params.description)
-
-    pattern = re.compile(r"\((0x[0-9a-fA-F]+)\)")
-    vals = pattern.findall(params.description)
-
-    netkey_idx = int(vals[0], 16)
-    enable = int(vals[1], 16)
-
-    btp.mesh_priv_node_id_set(dst, netkey_idx, enable)
-    return True
-
-
 def hdl_wid_891(params: WIDParams):
     """
     Implements:
     description: Click OK when IUT is sending beacon secured using the new key with Key Refresh Flag (Flags bit 0)
                  set to 0 and the IV Update Flag (Flags bit 1) set to 0.
     """
-    return True
-
-
-def hdl_wid_920(params: WIDParams):
-    """
-    Implements:
-    description: Please send SUBNET_BRIDGE_GET:
-
-    MeshApplicationData::Network Header
-    Network Header:
-        NID: <WildCard: Exists>
-        IVI: <WildCard: Exists>
-        TTL: <WildCard: Exists>
-        CTL: <WildCard: Exists>
-        SEQ: <WildCard: Exists>
-        SRC: [0x0002]
-        DST: [0x0001]
-        TransportPDU: <WildCard: Exists>
-    MeshApplicationData::Application Data
-    Subnet Bridge Server:
-        Op Code: [0x80B1] SUBNET_BRIDGE_GET
-        style: MMI_Style_Ok_Cancel2 0x11141
-    """
-    _, dst = find_src_dst(params.description)
-
-    btp.mesh_subnet_bridge_get(dst)
-    return True
-
-
-def hdl_wid_921(params: WIDParams):
-    """
-    Implements:
-    description: Please send SUBNET_BRIDGE_SET:
-
-    MeshApplicationData::Network Header
-    Network Header:
-        NID: <WildCard: Exists>
-        IVI: <WildCard: Exists>
-        TTL: <WildCard: Exists>
-        CTL: <WildCard: Exists>
-        SEQ: <WildCard: Exists>
-        SRC: [0x0003]
-        DST: [0x0001]
-        TransportPDU: <WildCard: Exists>
-    MeshApplicationData::Application Data
-    Subnet Bridge Server:
-        Op Code: [0x80B2] SUBNET_BRIDGE_SET
-        Subnet_Bridge: [1 (0x01)] Enable
-        style: MMI_Style_Ok_Cancel2 0x11141
-    """
-    _, dst = find_src_dst(params.description)
-
-    pattern = re.compile(r"\((0x[0-9a-fA-F]+)\)")
-    vals = pattern.findall(params.description)
-
-    enable = int(vals[0], 16)
-
-    btp.mesh_subnet_bridge_set(dst, enable)
-    return True
-
-
-def hdl_wid_922(params: WIDParams):
-    """
-    Implements:
-    description: Please send BRIDGING_TABLE_GET:
-
-    MeshApplicationData::Network Header
-    Network Header:
-        NID: <WildCard: Exists>
-        IVI: <WildCard: Exists>
-        TTL: <WildCard: Exists>
-        CTL: <WildCard: Exists>
-        SEQ: <WildCard: Exists>
-        SRC: [0x0003]
-        DST: [0x0001]
-        TransportPDU: <WildCard: Exists>
-    MeshApplicationData::Application Data
-    Subnet Bridge Server:
-        Op Code: [0x80B9] BRIDGING_TABLE_GET
-        NetKeyIndex1: <WildCard: Exists>
-        NetKeyIndex2: <WildCard: Exists>
-        Start_Index_Bridging_Table: <WildCard: Exists>
-        style: MMI_Style_Ok_Cancel2 0x11141
-    """
-    _, dst = find_src_dst(params.description)
-
-    btp.mesh_bridging_table_get(dst, 1, 0, 0)
-    return True
-
-
-def hdl_wid_923(params: WIDParams):
-    """
-    Implements:
-    description: Please send BRIDGING_TABLE_ADD:
-
-    MeshApplicationData::Network Header
-    Network Header:
-        NID: <WildCard: Exists>
-        IVI: <WildCard: Exists>
-        TTL: <WildCard: Exists>
-        CTL: <WildCard: Exists>
-        SEQ: <WildCard: Exists>
-        SRC: [0x0003]
-        DST: [0x0001]
-        TransportPDU: <WildCard: Exists>
-    MeshApplicationData::Application Data
-        Subnet Bridge Server:
-        Op Code: [0x80B4] BRIDGING_TABLE_ADD
-        Directions: <WildCard: Exists>
-        NetKeyIndex1: <WildCard: Exists>
-        NetKeyIndex2: <WildCard: Exists>
-        Address1: <WildCard: Exists>
-        Address2: <WildCard: Exists>
-        style: MMI_Style_Ok_Cancel2 0x11141
-    """
-    _, dst = find_src_dst(params.description)
-
-    btp.mesh_bridging_table_add(dst, 2, 1, 2, 1, 2)
-    return True
-
-
-def hdl_wid_924(params: WIDParams):
-    """
-    Implements:
-    description: Please send BRIDGING_TABLE_REMOVE:
-
-    MeshApplicationData::Network Header
-    Network Header:
-        NID: <WildCard: Exists>
-        IVI: <WildCard: Exists>
-        TTL: <WildCard: Exists>
-        CTL: <WildCard: Exists>
-        SEQ: <WildCard: Exists>
-        SRC: [0x0003]
-        DST: [0x0001]
-        TransportPDU: <WildCard: Exists>
-    MeshApplicationData::Application Data
-        Subnet Bridge Server:
-        Op Code: [0x80B5] BRIDGING_TABLE_REMOVE
-        NetKeyIndex1: <WildCard: Exists>
-        NetKeyIndex2: <WildCard: Exists>
-        Address1: <WildCard: Exists>
-        Address2: <WildCard: Exists>
-        style: MMI_Style_Ok_Cancel2 0x11141
-    """
-    _, dst = find_src_dst(params.description)
-
-    btp.mesh_bridging_table_remove(dst, 1, 2, 1, 2)
-    return True
-
-
-def hdl_wid_925(params: WIDParams):
-    """
-    Implements:
-    description: Please send BRIDGED_SUBNETS_GET:
-
-    MeshApplicationData::Network Header
-    Network Header:
-        NID: <WildCard: Exists>
-        IVI: <WildCard: Exists>
-        TTL: <WildCard: Exists>
-        CTL: <WildCard: Exists>
-        SEQ: <WildCard: Exists>
-        SRC: [0x0003]
-        DST: [0x0001]
-        TransportPDU: <WildCard: Exists>
-    MeshApplicationData::Application Data
-        Subnet Bridge Server:
-        Op Code: [0x80B7] BRIDGED_SUBNETS_GET
-        Filter: <WildCard: Exists>
-        Prohibited: <WildCard: Exists>
-        NetKeyIndex: <WildCard: Exists>
-        Start_Index_Bridged_Subnets: <WildCard: Exists>
-        style: MMI_Style_Ok_Cancel2 0x11141
-    """
-    _, dst = find_src_dst(params.description)
-
-    btp.mesh_bridged_subnets_get(dst, 1, 1, 0)
     return True
 
 
@@ -3888,59 +2577,6 @@ def hdl_wid_926(params: WIDParams):
     _, dst = find_src_dst(params.description)
 
     btp.mesh_bridge_capability_get(dst)
-    return True
-
-
-def hdl_wid_940(_: WIDParams):
-    """
-    Implements:
-    description: Please send ON_DEMAND_PRIVATE_PROXY_GET
-    """
-    stack = get_stack()
-
-    btp.mesh_od_priv_proxy_get(stack.mesh.lt1_addr)
-    return True
-
-
-def hdl_wid_941(_: WIDParams):
-    """
-    Implements:
-    description: Please send ON_DEMAND_PRIVATE_PROXY_GET
-    """
-    stack = get_stack()
-
-    btp.mesh_od_priv_proxy_set(stack.mesh.lt1_addr, 1)
-    return True
-
-
-def hdl_wid_942(_: WIDParams):
-    stack = get_stack()
-
-    btp.mesh_sar_transmitter_get(stack.mesh.lt1_addr)
-    return True
-
-
-def hdl_wid_943(_: WIDParams):
-    stack = get_stack()
-
-    btp.mesh_sar_transmitter_set(
-        stack.mesh.lt1_addr, *stack.mesh.sar_transmitter_state.data)
-
-    return True
-
-
-def hdl_wid_944(_: WIDParams):
-    stack = get_stack()
-
-    btp.mesh_sar_receiver_get(stack.mesh.lt1_addr)
-    return True
-
-
-def hdl_wid_945(_: WIDParams):
-    stack = get_stack()
-
-    btp.mesh_sar_receiver_set(
-        stack.mesh.lt1_addr, *stack.mesh.sar_receiver_state.data)
     return True
 
 
@@ -3987,22 +2623,6 @@ def hdl_wid_952(params: WIDParams):
     return True
 
 
-def hdl_wid_953(params: WIDParams):
-    stack = get_stack()
-
-    found = re.findall(r'0x[0-9A-F]+', params.description, re.I)
-    if not found:
-        logging.error("%s Parsing error!", hdl_wid_953.__name__)
-        return False
-
-    page, offset = int(found[0], 16), int(found[1], 16)
-
-    btp.mesh_models_metadata_get(
-        stack.mesh.net_key_idx, stack.mesh.lt1_addr, page, offset)
-
-    return True
-
-
 def hdl_wid_954(_: WIDParams):
     """
     Implements:
@@ -4024,82 +2644,3 @@ def hdl_wid_955(_: WIDParams):
 
     btp.mesh_srpl_clear(stack.mesh.lt1_addr, 1, 5, 0)
     return True
-
-
-def hdl_wid_20101(_: WIDParams):
-    """
-    description: Please send discover primary services command to the PTS.
-                 Description: Verify that the Implementation Under Test (IUT)
-                 can send Discover All Primary Services or
-                 Discovery Primary Services by Service UUID command.
-    """
-    stack = get_stack()
-
-    btp.gattc_disc_all_prim(btp.pts_addr_type_get(),
-                            btp.pts_addr_get())
-    svcs = btp.gattc_disc_all_prim_rsp()
-
-    stack.gatt.verify_values = svcs
-
-    return True
-
-
-def hdl_wid_20103(_: WIDParams):
-    """
-    description: Please take action to discover the Mesh Proxy Data Out
-                 characteristic from the Mesh Proxy.
-                 Discover the primary service if needed.
-                 Description: Verify that the Implementation Under Test (IUT)
-                 can send Discover All Characteristics command.
-    """
-    stack = get_stack()
-
-    bd_addr = btp.pts_addr_get()
-    bd_addr_type = btp.pts_addr_type_get()
-
-    btp.gattc_disc_all_chrc(bd_addr_type, bd_addr, 0x0001, 0xffff)
-    attrs = btp.gattc_disc_all_chrc_rsp()
-
-    stack.gatt.verify_values = attrs
-
-    return True
-
-
-def hdl_wid_20200(params: WIDParams):
-    """
-    description: Please confirm the following handles for Mesh Proxy.
-                Start Handle: 0x00XX	 End Handle: 0x00YY
-    """
-    stack = get_stack()
-
-    start_handle = int(re.findall(r'0x([0-9A-F]{2,})',
-                                  params.description)[0], 16)
-    end_handle = int(re.findall(r'0x([0-9A-F]{2,})',
-                                params.description)[1], 16)
-
-    for svc in stack.gatt.verify_values:
-        if svc.uuid == '1828':
-            return svc.handle == start_handle and svc.end_handle == end_handle
-
-    return False
-
-
-def hdl_wid_20201(params: WIDParams):
-    """
-    description: Please verify that following attribute handle/UUID pair
-                 was returned containing the UUID for the
-                 Mesh Proxy Data Out Characteristic.
-                 Characteristic Handle = 0x00B4
-                 UUID = 0x2ADE
-    """
-    stack = get_stack()
-
-    handle = int(re.findall(r'0x([0-9A-F]{2,})',
-                                  params.description)[0], 16)
-    uuid = re.findall(r'0x([0-9A-F]{2,})', params.description)[1]
-
-    for attr in stack.gatt.verify_values:
-        if attr.uuid == uuid:
-            return attr.value_handle == handle
-
-    return False

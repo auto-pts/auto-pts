@@ -325,27 +325,6 @@ def hdl_wid_20116(params: WIDParams):
     return True
 
 
-def hdl_wid_20121(params: WIDParams):
-    """
-    Please write value with write command (without response) to handle 0x00B5
-    with following value: Any attribute value,
-    """
-    addr_type = btp.pts_addr_type_get()
-    addr = btp.pts_addr_get()
-    btp.vocs_audio_loc(10, addr_type, addr)
-
-    return True
-
-
-def hdl_wid_20144(params: WIDParams):
-    """
-    Please click Yes if IUT support Write Command(without response), otherwise
-    click No.
-    """
-
-    return True
-
-
 def hdl_wid_20206(params: WIDParams):
     """Please verify that for each supported characteristic, attribute handle/UUID
     pair(s) is returned to the upper tester.
