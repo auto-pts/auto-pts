@@ -295,7 +295,7 @@ def hap_ev_preset_changed_(hap, data, data_len):
         "properties %r, name %r",
         addr, addr_type, change_id, is_last, preset_index, prev_index, properties, name)
 
-    hap.event_received(defs.BTP_HAP_EV_PRESET_READ, (addr_type, addr, change_id,
+    hap.event_received(defs.BTP_HAP_EV_PRESET_CHANGED, (addr_type, addr, change_id,
                                                 is_last, preset_index,
                                                 prev_index, properties, name))
 

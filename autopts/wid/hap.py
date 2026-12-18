@@ -172,7 +172,7 @@ def hdl_wid_467(params: WIDParams):
         addr_type = pts_addr_type_get()
 
     stack = get_stack()
-    preset_change_received = stack.hap.wait_preset_changed_ev(addr_type, addr, 0, 30)
+    preset_change_received = stack.hap.wait_preset_changed_ev(addr_type, addr, timeout=30, change_id=0)
 
     return preset_change_received
 

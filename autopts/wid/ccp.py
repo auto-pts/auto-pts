@@ -18,7 +18,7 @@ import re
 from enum import IntEnum, IntFlag
 
 from autopts.ptsprojects.stack import get_stack
-from autopts.pybtp import btp, defs
+from autopts.pybtp import btp
 from autopts.pybtp.types import WIDParams
 
 log = logging.debug
@@ -314,13 +314,14 @@ def hdl_wid_20103(_: WIDParams):
     Description: Verify that the Implementation Under Test (IUT) can send Discover All Characteristics command.
     """
     stack = get_stack()
-    addr_type = btp.pts_addr_type_get()
-    addr = btp.pts_addr_get()
 
     btp.ccp_discover_tbs()
     success, status, tbs_count, gtbs = btp.ccp_await_discovered()
-    ev = stack.ccp.wait_chrc_handles_ev(addr_type, addr, 10, remove=True)
-    if status != 0 and ev is None:
+    if not success or status != 0:
+        return False
+
+    ev = stack.ccp.wait_chrc_handles_ev(10, remove=False)
+    if ev is None:
         return False
 
     return True
@@ -338,7 +339,7 @@ def hdl_wid_20106(_: WIDParams):
         hdl_wid_20106.count += 1
     btp.ccp_discover_tbs()
     success, status, tbs_count, gtbs = btp.ccp_await_discovered()
-    if status != 0:
+    if not success or status != 0:
         return False
 
     return True
@@ -425,15 +426,16 @@ def hdl_wid_20116(_: WIDParams):
     Please send command to the PTS to discover all mandatory characteristics of the
     Generic Telephone Bearer supported by the IUT. Discover primary service if needed.
     """
-    addr_type = btp.pts_addr_type_get()
-    addr = btp.pts_addr_get()
     stack = get_stack()
 
     btp.ccp_discover_tbs()
 
     success, status, tbs_count, gtbs = btp.ccp_await_discovered()
-    ev = stack.ccp.wait_chrc_handles_ev(addr_type, addr, 10, remove=True)
-    if status != 0 and ev is None:
+    if not success or status != 0:
+        return False
+
+    ev = stack.ccp.wait_chrc_handles_ev(10, remove=False)
+    if ev is None:
         return False
 
     return True
@@ -478,23 +480,22 @@ def hdl_wid_20206(params: WIDParams):
     """
     stack = get_stack()
 
-    if len(stack.ccp.events[defs.BTP_CCP_EV_CHRC_HANDLES]) > 0:
-        chars = stack.ccp.events[defs.BTP_CCP_EV_CHRC_HANDLES][0]
-        chrc_list = [f'{chrc:04X}' for chrc in chars]
+    pattern = re.compile(r"0x([0-9a-fA-F]+)")
+    desc_params = pattern.findall(params.description)
+    if not desc_params:
+        logging.error("parsing error")
+        return False
 
-        pattern = re.compile(r"0x([0-9a-fA-F]+)")
-        desc_params = pattern.findall(params.description)
-        if not desc_params:
-            logging.error("parsing error")
-            return False
+    desc_params_list = desc_params[2::4]
 
-        desc_params_list = desc_params[2::4]
+    # Discovery sends an event for each TBS instance and GTBS
+    ev = stack.ccp.wait_chrc_handles_ev(
+        10, remove=False, condition=lambda *chars: [f'{chrc:04X}' for chrc in chars] == desc_params_list)
+    if ev is None:
+        logging.debug('No attribute handle/UUID pair for supported characteristic to verify.')
+        return False
 
-        if desc_params_list == chrc_list:
-            return True
-
-    logging.debug('No attribute handle/UUID pair for supported characteristic to verify.')
-    return False
+    return True
 
 
 hdl_wid_20106.count = 0

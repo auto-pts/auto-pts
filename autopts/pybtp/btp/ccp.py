@@ -424,7 +424,7 @@ def ccp_await_event(ccp, event, timeout):
     flag.set()
 
     initial = ccp.events[event]['count']
-    timer = Timer(timeout / 1000.0, ccp_timeout, [flag])
+    timer = Timer(timeout, ccp_timeout, [flag])
     timer.start()
 
     while flag.is_set():
@@ -437,7 +437,7 @@ def ccp_await_event(ccp, event, timeout):
     return ccp.events[event]['count'] > initial
 
 
-def ccp_await_discovered(timeout=6000):
+def ccp_await_discovered(timeout=30):
     logging.debug("")
 
     stack = get_stack()
@@ -565,7 +565,7 @@ def ccp_ev_current_calls(ccp, data, data_len):
     ccp.event_received_2(defs.BTP_CCP_EV_CURRENT_CALLS, (addr_type, addr, status))
 
 
-def ccp_await_call_state(timeout=1000):
+def ccp_await_call_state(timeout=1):
     logging.debug("")
 
     stack = get_stack()

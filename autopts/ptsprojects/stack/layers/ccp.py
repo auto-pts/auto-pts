@@ -53,11 +53,10 @@ class CCP:
             (addr_type, addr) == (_addr_type, _addr),
             timeout, remove)
 
-    def wait_chrc_handles_ev(self, addr_type, addr, timeout, remove=True):
+    def wait_chrc_handles_ev(self, timeout, remove=True, condition=lambda *_: True):
         return wait_event_with_condition(
             self.events[defs.BTP_CCP_EV_CHRC_HANDLES],
-            lambda _addr_type, _addr, *_:
-            (addr_type, addr) == (_addr_type, _addr),
+            condition,
             timeout, remove)
 
     def wait_cp_ev(self, addr_type, addr, timeout, remove=True):

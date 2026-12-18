@@ -382,7 +382,7 @@ def hdl_wid_501(params: WIDParams):
         addr_type = pts_addr_type_get()
 
     btp.ccp_discover_tbs(addr_type, addr)
-    btp.ccp.ccp_await_discovered(30000)
+    btp.ccp.ccp_await_discovered(30)
 
     return True
 
