@@ -260,6 +260,12 @@ description: Repeat every test case even if previous result was PASS. The repeat
 value type: bool
 default value: False
 
+'allow_event_timeout':
+description: Continue the test case when an expected BTP event is not
+    received in time, instead of ending it with the EVENT TIMEOUT status.
+value type: bool
+default value: False
+
 
 The following options are intended to make AutoPTS as automatic and operatorless
 as much as possible.
@@ -365,6 +371,10 @@ example: -r 3
 
 '--stress_test':
 description: Repeat every test even if previous result was PASS.
+
+'--allow-event-timeout':
+description: Continue the test case when an expected BTP event is not
+    received in time, instead of ending it with the EVENT TIMEOUT status.
 
 '-S <port number>' or '--srv_port <port number>':
 description: Specify the server port number/s. If the option is not used,

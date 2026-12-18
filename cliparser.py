@@ -144,6 +144,12 @@ class CliParser(SmartDefaultsMixin, argparse.ArgumentParser):
         self.add_argument("--stress_test", action='store_true', default=False,
                           help="Repeat every test even if previous result was PASS")
 
+        self.add_argument("--allow-event-timeout", "--allow_event_timeout",
+                          action='store_true', default=False,
+                          help="Continue the test case when an expected BTP event "
+                               "is not received in time, instead of ending it with "
+                               "the EVENT TIMEOUT status")
+
         self.add_argument("-S", "--srv_port", type=int, nargs="+", default=[SERVER_PORT],
                           help="Specify the server port number. "
                           "If running with multiple servers(PTS dongles), "

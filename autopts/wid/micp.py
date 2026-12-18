@@ -156,7 +156,8 @@ def hdl_wid_20100(params: WIDParams):
     stack = get_stack()
     btp.gap_connect()
     stack.gap.wait_for_connection(timeout=5, addr=addr)
-    stack.gap.gap_wait_for_sec_lvl_change(level=2, timeout=30)
+    btp.gap_pair(addr, addr_type)
+    stack.gap.gap_wait_for_sec_lvl_change(min_level=2, timeout=30, addr=addr)
     btp.micp_discover(addr_type, addr)
     ev = stack.micp.wait_discovery_completed_ev(addr_type, addr, 30, remove=False)
     if ev is None:

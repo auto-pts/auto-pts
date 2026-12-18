@@ -65,6 +65,8 @@ This may contain few sections:
   not a regression, test case will not be retried (i.e. retry is ignored). If the failure is regression, test case  will
   be retried for retry number of times. If you set retry to zero, no failed test cases will be retried.
     - `stress test` - repeat every test `retry` number of times, even if result was PASS
+    - `allow_event_timeout` - continue the test case when an expected BTP event is not received in time, instead of
+  ending it with the EVENT TIMEOUT status (optional)
     - `bd_addr` - IUT Bluetooth Address (optional)
     - `recovery` - enable recovery after non-valid result (optional)
     - `superguard` - force recovery when server has been idle for the given time (optional)

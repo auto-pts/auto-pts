@@ -43,6 +43,7 @@ from autopts.pybtp.types import (
     AudioDir,
     BIGEncryption,
     BTPError,
+    EventTimeoutError,
     PaSyncRequest,
     PaSyncState,
     WIDParams,
@@ -666,6 +667,7 @@ def hdl_wid_20100(params: WIDParams):
 
     btp.gap_connect(addr, addr_type)
     stack.gap.wait_for_connection(timeout=10, addr=addr)
+    btp.gap_pair(addr, addr_type)
     stack.gap.gap_wait_for_sec_lvl_change(min_level=2, timeout=30, addr=addr)
 
     btp.bap_discover(addr_type, addr)
@@ -759,7 +761,10 @@ def hdl_wid_100(params: WIDParams):
 
     bis_events = {}
     for _ in range(biginfo.num_bis):
-        bis_event = stack.bap.wait_bis_found_ev(broadcast_id, 20, True)
+        try:
+            bis_event = stack.bap.wait_bis_found_ev(broadcast_id, 20, True)
+        except EventTimeoutError:
+            break
         if bis_event is None:
             break
         bis_events[bis_event['bis_id']] = bis_event
