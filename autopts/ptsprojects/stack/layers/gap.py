@@ -489,7 +489,18 @@ class Gap:
     def set_connection_sec_level(self, addr, level):
         self.connections[addr].sec_level = level
 
-    def gap_wait_for_sec_lvl_change(self, level=None, min_level=None, timeout=5, addr=None):
+    def gap_wait_for_sec_lvl_change(self, level=None, min_level=None, timeout=5, addr=None) -> bool:
+        """Wait until the connection reaches the requested security level.
+
+        Args:
+            level: Exact security level to wait for.
+            min_level: Minimum security level to wait for; takes precedence over level.
+            timeout: Maximum time to wait, in seconds.
+            addr: Peer address; the first connection is used if None.
+
+        Returns:
+            True if the level was reached within the timeout, False otherwise.
+        """
         if not self.is_connected(addr=addr):
             raise Exception("Not connected")
 
@@ -506,10 +517,7 @@ class Gap:
                 return conn.sec_level == level
             raise ValueError("Must specify either 'level' or 'min_level'")
 
-        if not is_met():
-            wait_for_event(timeout, is_met)
-
-        return conn.sec_level
+        return bool(wait_for_event(timeout, is_met))
 
     def gap_set_pair_user_interaction(self, user_interaction):
         self.pair_user_interaction = user_interaction
