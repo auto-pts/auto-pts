@@ -67,6 +67,7 @@ Commands and responses:
                         16      Secure Connections Only
                         17      Extended Advertising
                         18      Periodic Advertising
+                        19      Scannable
 
                 In case of an error, the error response will be returned.
 
@@ -945,6 +946,20 @@ Commands and responses:
 
                 Valid Flag values:
                         Bit 0 - LE Secure Connections Only
+
+                In case of an error, the error response will be returned.
+
+        Opcode 0x36 - Set Scannable command/response
+
+                Controller Index:       <controller id>
+                Command parameters:     Scannable (1 octet)
+                Response parameters:    Current_Settings (4 Octets)
+
+                Valid Scannable values:
+                        0x00 = Off
+                        0x01 = On
+
+                This command is used to set controller scannable.
 
                 In case of an error, the error response will be returned.
 
