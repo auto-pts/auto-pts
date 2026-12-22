@@ -41,8 +41,62 @@ from autopts.utils import check_output as check_output
 
 log = logging.debug
 
+# GitHub rejects a push with a file larger than 100 MiB
+MAX_REPORT_FILE_SIZE: int = 100 * 1024 * 1024
 
-def get_deepest_dirs(logs_tree, dst_tree, max_depth):
+
+def has_large_files(dir_path: str, max_size: int) -> bool:
+    """Check if a directory tree has a file larger than max_size.
+
+    dir_path -- the root of the directory tree
+    max_size -- the largest allowed file size in bytes
+    """
+    for root, _, files in os.walk(dir_path):
+        for name in files:
+            try:
+                # lstat() does not follow symlinks, so a broken link does not raise
+                if os.lstat(os.path.join(root, name)).st_size > max_size:
+                    return True
+            except OSError:
+                continue
+
+    return False
+
+
+def move_small_files(src_dir: str, dst_dir: str, max_size: int) -> None:
+    """Move the files up to max_size from one directory tree to another.
+
+    Larger files stay in src_dir.
+
+    src_dir -- the root of the directory tree to move the files from
+    dst_dir -- the directory to move the files to. The paths relative to src_dir are kept.
+    max_size -- the largest allowed file size in bytes
+    """
+    for root, _, files in os.walk(src_dir):
+        for name in files:
+            file_path = os.path.join(root, name)
+            try:
+                size = os.lstat(file_path).st_size
+                if size > max_size:
+                    log(f'Left {file_path} out of the report, size {size} bytes')
+                    continue
+
+                dst_path = os.path.join(dst_dir, os.path.relpath(file_path, src_dir))
+                os.makedirs(os.path.dirname(dst_path), exist_ok=True)
+                shutil.move(file_path, dst_path)
+            # A file may be locked, e.g. by BPV. Move the other files anyway.
+            except OSError as e:
+                log(f'Failed to move {file_path} to the report: {e}')
+
+
+def get_deepest_dirs(logs_tree: str, dst_tree: str, max_depth: int, max_file_size: int | None = None) -> None:
+    """Move the directories at max_depth of logs_tree to dst_tree.
+
+    logs_tree -- the root of the logs directory tree
+    dst_tree -- the directory to move the found directories to
+    max_depth -- the depth of the directories to move, 1 for the direct subdirectories of logs_tree
+    max_file_size -- if set, files larger than this many bytes stay in logs_tree
+    """
     def recursive(directory, depth=3):
         depth -= 1
 
@@ -53,6 +107,10 @@ def get_deepest_dirs(logs_tree, dst_tree, max_depth):
                 else:
                     dst_file = os.path.join(dst_tree, file.name)
                     try:
+                        if max_file_size is not None and has_large_files(file.path, max_file_size):
+                            move_small_files(file.path, dst_file, max_file_size)
+                            continue
+
                         shutil.move(file.path, dst_file)
                     except BaseException:  # skip waiting for BPV to release the file
                         try:
@@ -735,11 +793,11 @@ class BotClient(Client):
             attachments.append(report_data['pts_xml_folder'])
 
         iut_logs_new = os.path.join(self.file_paths['REPORT_DIR'], 'iut_logs')
-        get_deepest_dirs(self.file_paths['IUT_LOGS_DIR'], iut_logs_new, 3)
+        get_deepest_dirs(self.file_paths['IUT_LOGS_DIR'], iut_logs_new, 3, MAX_REPORT_FILE_SIZE)
 
         if 'pts_logs_folder' in report_data:
             pts_logs_new = os.path.join(self.file_paths['REPORT_DIR'], 'pts_logs')
-            get_deepest_dirs(report_data['pts_logs_folder'], pts_logs_new, 3)
+            get_deepest_dirs(report_data['pts_logs_folder'], pts_logs_new, 3, MAX_REPORT_FILE_SIZE)
 
         self.generate_attachments(report_data, attachments)
 
