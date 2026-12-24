@@ -437,7 +437,7 @@ def ccp_await_event(ccp, event, timeout):
     return ccp.events[event]['count'] > initial
 
 
-def ccp_await_discovered(timeout=6000):
+def ccp_await_discovered(timeout=20000):
     logging.debug("")
 
     stack = get_stack()

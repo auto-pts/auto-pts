@@ -319,8 +319,11 @@ def hdl_wid_20103(_: WIDParams):
 
     btp.ccp_discover_tbs()
     success, status, tbs_count, gtbs = btp.ccp_await_discovered()
+    if not success or status != 0:
+        return False
+
     ev = stack.ccp.wait_chrc_handles_ev(addr_type, addr, 10, remove=True)
-    if status != 0 and ev is None:
+    if ev is None:
         return False
 
     return True
@@ -338,7 +341,7 @@ def hdl_wid_20106(_: WIDParams):
         hdl_wid_20106.count += 1
     btp.ccp_discover_tbs()
     success, status, tbs_count, gtbs = btp.ccp_await_discovered()
-    if status != 0:
+    if not success or status != 0:
         return False
 
     return True
@@ -432,8 +435,11 @@ def hdl_wid_20116(_: WIDParams):
     btp.ccp_discover_tbs()
 
     success, status, tbs_count, gtbs = btp.ccp_await_discovered()
+    if not success or status != 0:
+        return False
+
     ev = stack.ccp.wait_chrc_handles_ev(addr_type, addr, 10, remove=True)
-    if status != 0 and ev is None:
+    if ev is None:
         return False
 
     return True
