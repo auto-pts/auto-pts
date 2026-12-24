@@ -337,8 +337,13 @@ def hdl_wid_20106(_: WIDParams):
     if not hdl_wid_20106.count:
         hdl_wid_20106.count += 1
     btp.ccp_discover_tbs()
-    success, status, tbs_count, gtbs = btp.ccp_await_discovered()
-    if status != 0:
+    # Discovering both TBS and GTBS instances can take longer than the
+    # 6 s default timeout, especially at a small ATT MTU. The IUT keeps
+    # all instances busy for the whole discovery, so reporting success
+    # before BTP_CCP_EV_DISCOVERED actually arrives lets later WIDs hit
+    # the IUT while it is still busy, failing with a BTP error.
+    success, status, tbs_count, gtbs = btp.ccp_await_discovered(timeout=20000)
+    if not success or status != 0:
         return False
 
     return True
