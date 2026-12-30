@@ -43,17 +43,6 @@ def hdl_wid_1(_: WIDParams):
     return True
 
 
-def hdl_wid_2(_: WIDParams):
-    """
-    Please initiate a GATT connection to the PTS.
-
-    Description: Verify that the Implementation Under Test (IUT) can
-    initiate GATT connect request to PTS.
-    """
-    btp.gap_connect()
-    return True
-
-
 def hdl_wid_3(_: WIDParams):
     """
     Please initiate a GATT disconnection to the PTS.
@@ -428,14 +417,6 @@ def hdl_wid_32(params: WIDParams):
             val == stack.gatt_cl.dscs[0][1]:
         return True
     return False
-
-
-def hdl_wid_34(_: WIDParams):
-    """
-    Please confirm IUT received GATT Timeout. Click Yes if IUT received it,
-    otherwise click No.
-    """
-    return True
 
 
 def hdl_wid_35(params: WIDParams):
@@ -925,22 +906,6 @@ def hdl_wid_66(params: WIDParams):
     return GATTErrorCodes.invalid_offset == status
 
 
-def hdl_wid_67(params: WIDParams):
-    """
-    Please confirm IUT received Invalid attribute value length error.
-    Click Yes if IUT received it, otherwise click No.
-
-    Description: Verify that the Implementation Under Test (IUT) indicate
-    Invalid attribute value length error when write a characteristic.
-    """
-    stack = get_stack()
-    stack.gatt_cl.wait_for_write_rsp()
-
-    status = stack.gatt_cl.write_status
-
-    return GATTErrorCodes.invalid_attribute_value_length == status
-
-
 def hdl_wid_69(params: WIDParams):
     """
     Please send prepare write request with handle = '00FD'O and size = '94'
@@ -997,28 +962,6 @@ def hdl_wid_71(_: WIDParams):
     in 30 seconds.
     """
     # PTS is handling the wait
-    return True
-
-
-def hdl_wid_72(params: WIDParams):
-    """
-    Please send signed write command with handle = '00B1'O with one byte
-    of any octet value to the PTS.
-
-    Description: Verify that the Implementation Under Test (IUT) can send
-    Signed write command.
-    """
-    MMI.reset()
-    MMI.parse_description(params.description)
-
-    hdl = MMI.args[0]
-
-    if not hdl:
-        logging.error("parsing error")
-        return False
-
-    btp.gatt_cl_signed_write(btp.pts_addr_type_get(), btp.pts_addr_get(),
-                             hdl, '12', None)
     return True
 
 
@@ -1091,54 +1034,6 @@ def hdl_wid_77(params: WIDParams):
 
     btp.gatt_cl_write_long(btp.pts_addr_type_get(), btp.pts_addr_get(),
                            hdl, offset, '12', offset + 2)
-    return True
-
-
-def hdl_wid_80(params: WIDParams):
-    """
-    Please send write request with characteristic handle = '00A5'O
-    with greater than '2' byte of any octet value to the PTS.
-
-    Description: Verify that the Implementation Under Test (IUT) can send
-    write request.
-    """
-    MMI.reset()
-    MMI.parse_description(params.description)
-
-    hdl = MMI.args[0]
-    val_mtp = MMI.args[1]
-
-    if not hdl or not val_mtp:
-        logging.error("parsing error")
-        return False
-
-    btp.gatt_cl_write(btp.pts_addr_type_get(), btp.pts_addr_get(),
-                      hdl, '1234', val_mtp)
-
-    return True
-
-
-def hdl_wid_81(params: WIDParams):
-    """
-    Please send prepare write request with handle = '00E5'O with greater
-    than '49' byte of any octet value to the PTS.
-
-    Description: Verify that the Implementation Under Test (IUT) can send
-    prepare write request.
-    """
-    MMI.reset()
-    MMI.parse_description(params.description)
-
-    hdl = MMI.args[0]
-    val_mtp = MMI.args[1]
-
-    if not hdl or not val_mtp:
-        logging.error("parsing error")
-        return False
-
-    btp.gatt_cl_write_long(btp.pts_addr_type_get(), btp.pts_addr_get(),
-                           hdl, 0, '1234', val_mtp)
-
     return True
 
 

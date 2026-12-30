@@ -32,11 +32,3 @@ def hdl_wid_20001(_: WIDParams):
     btp.gap_set_connectable()
     btp.gap_start_advertising(ad=stack.gap.ad)
     return True
-
-
-def hdl_wid_20128(_: WIDParams):
-    """
-        Please remove LTK from IUT before proceeding.
-    """
-    btp.gap_unpair()
-    return True

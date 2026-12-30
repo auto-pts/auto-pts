@@ -89,15 +89,6 @@ def hdl_wid_457(_: WIDParams):
     return True
 
 
-def hdl_wid_492(_: WIDParams):
-    """
-        Please remove all preset records from IUT.
-    """
-    btp.has_set_active_index(0)
-    btp.has_remove_preset(0)
-    return True
-
-
 def hdl_wid_494(_: WIDParams):
     """
         Please do the followings:

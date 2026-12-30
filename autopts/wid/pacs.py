@@ -80,17 +80,6 @@ def hdl_wid_6(_: WIDParams):
     return True
 
 
-def hdl_wid_7(_: WIDParams):
-    """
-    Please update Sink PAC characteristic value (Handle 0x0026),
-    and expect to receive a notification after reconnection.
-    """
-
-    global pacs_update_fun
-    pacs_update_fun = btp.pacs_update_sink_pac
-    return True
-
-
 def hdl_wid_8(_: WIDParams):
     """
     Please update Source PAC characteristic value (Handle 0x002C),

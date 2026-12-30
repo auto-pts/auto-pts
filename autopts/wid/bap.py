@@ -1670,22 +1670,6 @@ def hdl_wid_307(_: WIDParams):
     return True
 
 
-def hdl_wid_308(_: WIDParams):
-    """
-    Please configure ASE state to Disabling state.
-    """
-    stack = get_stack()
-    if len(stack.bap.ase_configs) == 0:
-        # This should never happen as this wid comes after WID 304 or 306.
-        log('ASE has not been configured!')
-        return False
-
-    config = stack.bap.ase_configs[0]
-
-    # Disable ASE
-    return ascs_disable(config.addr_type, config.addr, config.ase_id)
-
-
 def hdl_wid_309(_: WIDParams):
     """
     Please configure ASE state to Releasing state.
@@ -2417,58 +2401,6 @@ def hdl_wid_348(params: WIDParams):
             return False
 
     btp.bap_set_broadcast_code(ev['src_id'], stack.bap.broadcast_code)
-
-    return True
-
-
-def hdl_wid_349(params: WIDParams):
-    """
-    Please ADD Broadcast Source from Lower Tester 2 to
-    Lower Tester 1 with PA SYNC: 0x01, BIS INDEX: 0x00000000
-    """
-    addr = pts_addr_get()
-    addr_type = pts_addr_type_get()
-    stack = get_stack()
-    broadcaster_addr = lt2_addr_get()
-    broadcaster_addr_type = lt2_addr_type_get()
-
-    ev = stack.bap.wait_baa_found_ev(broadcaster_addr_type, broadcaster_addr, 10, False)
-    if ev is None:
-        return False
-
-    base_found_ev = stack.bap.wait_bis_found_ev(ev['broadcast_id'], 10, False)
-    if base_found_ev is None:
-        return False
-
-    advertiser_sid = ev['advertiser_sid']
-    broadcast_id = ev['broadcast_id']
-    padv_interval = ev['padv_interval']
-    num_subgroups = 1
-    padv_sync = PaSyncRequest.SYNC_PAST
-    bis_sync = 0
-    metadata_len = 0
-    subgroups = struct.pack('<IB', bis_sync, metadata_len)
-    btp.bap_add_broadcast_src(advertiser_sid, broadcast_id, padv_sync,
-                              padv_interval, num_subgroups, subgroups,
-                              broadcaster_addr_type, broadcaster_addr,
-                              addr_type, addr)
-
-    ev = stack.bap.wait_broadcast_receive_state_ev(
-        broadcast_id, addr_type, addr, broadcaster_addr_type,
-        broadcaster_addr, padv_sync, timeout=10, remove=True)
-
-    if ev is None:
-        return False
-
-    if ev['pa_sync_state'] == PaSyncState.SYNC_INFO_REQ:
-        btp.bap_send_past(ev['src_id'])
-
-        ev = stack.bap.wait_broadcast_receive_state_ev(
-            broadcast_id, addr_type, addr, broadcaster_addr_type,
-            broadcaster_addr, PaSyncState.SYNCED, timeout=10, remove=True)
-
-        if ev is None:
-            return False
 
     return True
 
