@@ -34,6 +34,11 @@ class ZTestCase(TestCaseLT1):
     def _test_case_start(self):
         iut = get_iut()
 
+        # Start with an empty flash. Remove it before an IUT opens it.
+        # Otherwise the IUT writes to a removed file. A restart then loses the data.
+        if iut.iut_mode == IUTMode.NATIVE:
+            iut.remove_flash_bin()
+
         for iut_id in range(self.iut_count):
             if hasattr(iut, 'select_iut'):
                 iut.select_iut(iut_id)
@@ -45,9 +50,6 @@ class ZTestCase(TestCaseLT1):
             # Await IUT ready event
             iut.wait_iut_ready_event(False)
             iut.get_supported_svcs()
-
-            if iut.iut_mode == IUTMode.NATIVE:
-                iut.remove_flash_bin()
 
         if hasattr(iut, 'select_iut'):
             iut.select_iut(0)
